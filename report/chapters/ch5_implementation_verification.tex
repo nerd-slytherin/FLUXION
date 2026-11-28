@@ -63,18 +63,20 @@ The FLUXION system separates high-voltage mains switching from low-voltage sensi
 
 \section{Hardware Components, Pin Mapping, and Software Stack}
 
-Table~\ref{tab:components} lists the complete hardware bill of materials and GPIO assignments defined in \texttt{firmware/reflow\_oven/Config.h}. The software stack comprises:
+Table~\ref{tab:components} lists the complete hardware bill of materials and GPIO assignments defined in the firmware configuration (\texttt{Config.h}). The software stack comprises:
 \begin{itemize}
-  \item \textbf{Embedded Firmware (\texttt{firmware/reflow\_oven/} and \texttt{firmware/Reflow\_Controller.ino}):} Modular C++ implementation compiled via PlatformIO or Arduino IDE, implementing \texttt{ZonePIDController}, \texttt{StepTestIdentifier}, $12\,\text{s}$ hardware watchdog timer, MAX31855 fault detection, and 50\,Hz half-cycle TPC.
-  \item \textbf{Web Serial Dashboards (\texttt{FLUXION.html} and \texttt{dashboard.html}):} Real-time Chart.js thermal \& duty plotting, Anti-Windup status banner ($\eta$, $O_{\text{raw}}$, $O_{\text{clamped}}$), Lyapunov margin verification, offline browser simulation mode, and full CSV telemetry export.
-  \item \textbf{FastAPI Deterministic Thermal Backend (\texttt{backend/main.py}):} Exposes \texttt{/}, \texttt{/health}, and \texttt{/analyze-pcb} using classical OpenCV contour geometry (\texttt{vision/detector.py}) and closed-loop Zone-PID simulation (\texttt{thermal/simulation.py}).
+  \item \textbf{Embedded Firmware (\texttt{reflow\_oven/} \& \texttt{Reflow\_Controller.ino}):} Modular C++ implementation compiled via PlatformIO or Arduino IDE, implementing \texttt{ZonePIDController}, \texttt{StepTestIdentifier}, $12\,\text{s}$ hardware watchdog timer, MAX31855 fault detection, and 50\,Hz half-cycle TPC.
+  \item \textbf{Web Serial Dashboards (\texttt{FLUXION.html} \& \texttt{dashboard.html}):} Real-time Chart.js thermal \& duty plotting, Anti-Windup status banner ($\eta$, $O_{\text{raw}}$, $O_{\text{clamped}}$), Lyapunov margin verification, offline browser simulation mode, and full CSV telemetry export.
+  \item \textbf{FastAPI Deterministic Backend (\texttt{backend/main.py}):} Exposes \texttt{/}, \texttt{/health}, and \texttt{/analyze-pcb} using classical OpenCV contour geometry (\texttt{vision/detector.py}) and closed-loop Zone-PID simulation (\texttt{thermal/simulation.py}).
 \end{itemize}
 
 \begin{table}[htbp]
 \centering
+\small
+\setlength{\tabcolsep}{4pt}
 \caption{Hardware components and ESP32 pin mapping}
 \label{tab:components}
-\begin{tabular}{@{}clll@{}}
+\begin{tabularx}{\textwidth}{@{}cllX@{}}
 \toprule
 \textbf{S.\ No.} & \textbf{Component} & \textbf{Interface / Pin} & \textbf{Role} \\
 \midrule
@@ -88,7 +90,7 @@ Table~\ref{tab:components} lists the complete hardware bill of materials and GPI
 8 & Cooling fan (optional) & GPIO 25 (25\,kHz LEDC PWM) & Controlled post-reflow cooldown assist \\
 9 & Repurposed toaster oven & Pigeon 20\,L OTG & Insulated thermal reflow chamber \\
 \bottomrule
-\end{tabular}
+\end{tabularx}
 \end{table}
 
 \section{SSR Rating and Mains Safety}
@@ -160,9 +162,11 @@ Because physical step-test measurements from the modified hardware enclosure wer
 
 \begin{table}[htbp]
 \centering
-\caption{Simulation and verification benchmark results (\texttt{tests/verify\_control.py} and \texttt{thermal/compare\_models.py})}
+\small
+\setlength{\tabcolsep}{4pt}
+\caption{Simulation and verification benchmark results (\texttt{verify\_control.py} and \texttt{compare\_models.py})}
 \label{tab:sim_results}
-\begin{tabular}{@{}ll@{}}
+\begin{tabularx}{\textwidth}{@{}lX@{}}
 \toprule
 \textbf{Verification Check} & \textbf{Observed Result} \\
 \midrule
@@ -173,7 +177,7 @@ Sn63Pb37 Profile Tracking     & Peak $216.02\,^\circ\text{C}$, $\max|\eta| = 196
 Conditional Saturation Lock   & Under $e_k = 12\,^\circ\text{C}$ saturation, $\eta$ remained locked at $0.0$ \\
 Step-Test Plant Recovery      & Synthetic 50\% step recovered $\alpha = 0.00726\,\text{s}^{-1}$, $\beta = 0.02253\,^\circ\text{C}/(\text{s}\cdot\%)$ ($<2\%$ error vs.\ nominal) \\
 \bottomrule
-\end{tabular}
+\end{tabularx}
 \end{table}
 
 \subsection{Post-Step-Test Gain Recomputation Protocol}

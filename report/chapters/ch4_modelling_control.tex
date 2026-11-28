@@ -48,9 +48,11 @@ Table~\ref{tab:four_node_params} lists the nominal physical parameters of the fo
 
 \begin{table}[htbp]
 \centering
+\small
+\setlength{\tabcolsep}{4pt}
 \caption{Parameters of the four-node thermal network (assumed nominal baseline)}
 \label{tab:four_node_params}
-\begin{tabular}{@{}llll@{}}
+\begin{tabularx}{\textwidth}{@{}lllX@{}}
 \toprule
 \textbf{Parameter} & \textbf{Symbol} & \textbf{Value} & \textbf{Physical basis} \\
 \midrule
@@ -62,14 +64,15 @@ Chamber--PCB conductance     & $G_b$       & $0.35\,\text{W/K}$  & PCB thermal l
 Thermocouple lag             & $\tau_{tc}$ & $4\,\text{s}$       & Exposed Type-K bead \\
 Air transport delay          & $\theta_a$  & $2.5\,\text{s}$     & Natural/forced convection transit from element to probe \\
 \bottomrule
-\end{tabular}
+\end{tabularx}
 \end{table}
 
 \begin{table}[htbp]
 \centering
+\small
 \caption{Symbols used in the thermal model and controller}
 \label{tab:symbols}
-\begin{tabular}{@{}lll@{}}
+\begin{tabularx}{\textwidth}{@{}lXl@{}}
 \toprule
 \textbf{Symbol} & \textbf{Meaning} & \textbf{Unit} \\
 \midrule
@@ -85,7 +88,7 @@ $e = T_{\text{sp}} - T$ & Tracking error & $^\circ\text{C}$ \\
 $\eta, \delta = -\dot{T}$ & Integral error state ($^\circ\text{C}\cdot\text{s}$) and derivative-on-measurement ($^\circ\text{C/s}$) & -- \\
 $K_p, K_i, K_d$ & Proportional, integral, and derivative PID gains & $\%$ units \\
 \bottomrule
-\end{tabular}
+\end{tabularx}
 \end{table}
 
 \paragraph{Basic Passivity Property.} The right-hand sides of~\eqref{eq:node_elem}--\eqref{eq:node_tc} are locally Lipschitz, ensuring existence and uniqueness of trajectories. Summing~\eqref{eq:node_elem}--\eqref{eq:node_pcb} with total stored thermal energy $E = C_e T_e + C_o T + C_b T_b$ gives
@@ -107,7 +110,7 @@ Linearising~\eqref{eq:node_elem}--\eqref{eq:node_tc} around $200\,^\circ\text{C}
   \end{equation}
 \end{enumerate}
 
-A least-squares fit to the full four-node step response across operating temperatures produces Table~\ref{tab:fopdt_fit}. Notice that the dead time remains essentially constant near $20.5\,\text{s}$, so $L = 20\,\text{s}$ is adopted across all heating zones, while the one-node value $\tau = C_{\text{th}}/h$ is $7\text{--}9\%$ smaller than the full fit—making the resulting proportional gain conservative since $K_p \propto \tau$ and $K_i$ is independent of $\tau$.
+A least-squares fit to the full four-node step response across operating temperatures produces Table~\ref{tab:fopdt_fit}. Notice that the dead time remains essentially constant near $20.5\,\text{s}$, so $L = 20\,\text{s}$ is adopted across all heating zones, while the one-node value $\tau = C_{\text{th}}/h$ is $7\text{--}9\%$ smaller than the full fit---making the resulting proportional gain conservative since $K_p \propto \tau$ and $K_i$ is independent of $\tau$.
 
 \begin{table}[htbp]
 \centering
@@ -174,6 +177,8 @@ giving $G(z) = b\,z^{-(d+1)}/(1 - a z^{-1})$. Table~\ref{tab:local_plants} compi
 
 \begin{table}[htbp]
 \centering
+\small
+\setlength{\tabcolsep}{4pt}
 \caption{Local FOPDT plant parameters linearised at the midpoint of each reflow zone}
 \label{tab:local_plants}
 \begin{tabular}{@{}llccccccc@{}}
@@ -189,7 +194,7 @@ giving $G(z) = b\,z^{-(d+1)}/(1 - a z^{-1})$. Table~\ref{tab:local_plants} compi
 \end{tabular}
 \end{table}
 
-\section{Analytical IMC PID Derivation and Selection of $\lambda$}
+\section{Analytical IMC PID Derivation and Selection of \texorpdfstring{$\lambda$}{lambda}}
 
 Applying Internal Model Control (IMC)~\cite{rivera1986} to $G(s) = K e^{-L s}/(\tau s + 1)$:
 \begin{enumerate}
@@ -206,7 +211,7 @@ Applying Internal Model Control (IMC)~\cite{rivera1986} to $G(s) = K e^{-L s}/(\
   \item \emph{Practical derivative filtering:} To avoid amplifying $0.25\,^\circ\text{C}$ MAX31855 quantisation steps, the derivative path is filtered as $\frac{K_d s}{T_f s + 1}$ with $T_f = T_d / 3 \approx 3.2\,\text{s}$, reducing phase margin by less than $1^\circ$.
 \end{enumerate}
 
-\subsection{Closed-Form Robustness Margins and Selection of $\lambda = 30\,\text{s}$}
+\subsection{Closed-Form Robustness Margins and Selection of \texorpdfstring{$\lambda = 30\,\text{s}$}{lambda = 30 s}}
 
 Substituting~\eqref{eq:imc_gains} into the exact plant cancels the pole at $s = -1/\tau$, leaving the exact loop transfer function
 \begin{equation}
@@ -260,15 +265,17 @@ K_p = \frac{1}{\beta(\lambda + L/2)} + \frac{L}{2 K(\lambda + L/2)}, \qquad K_i 
 \end{equation}
 Remarkably, $K_d$ is strictly identical in every heating zone, $K_p$ varies by under $2\%$ (the second term contributes less than $6\%$), and $K_i$ increases proportionally to $h(T_0)$ to compensate growing radiative losses. With $\lambda = 30\,\text{s}$ and $L = 20\,\text{s}$, $\lambda + L/2 = 40\,\text{s}$ across all zones, giving the exact gains in Table~\ref{tab:zone_gains}:
 \begin{itemize}
-  \item \textbf{Zone 1 — Preheat ($25\text{--}150\,^\circ\text{C}$, $T_0 = 90\,^\circ\text{C}$):} $K = 4.062$, $\tau = 269.8$, $K(\lambda + L/2) = 162.5 \implies K_p = 1.722$, $K_i = 0.00615$, $K_d = 16.6$ ($T_i = 280\,\text{s}$, $T_d = 9.64\,\text{s}$, $\text{PM} = 72.0^\circ$, $\text{GM} = 2.54$).
-  \item \textbf{Zone 2 — Soak ($150\text{--}170\,^\circ\text{C}$, $T_0 = 160\,^\circ\text{C}$):} $K = 3.314$, $\tau = 220.1$, $K(\lambda + L/2) = 132.6 \implies K_p = 1.736$, $K_i = 0.00754$, $K_d = 16.6$ ($T_i = 230\,\text{s}$, $T_d = 9.57\,\text{s}$, $\text{PM} = 72.1^\circ$, $\text{GM} = 2.54$).
-  \item \textbf{Zone 3 — Reflow Ramp ($170\text{--}225\,^\circ\text{C}$, $T_0 = 200\,^\circ\text{C}$):} $K = 2.917$, $\tau = 193.7$, $K(\lambda + L/2) = 116.7 \implies K_p = 1.746$, $K_i = 0.00857$, $K_d = 16.6$ ($T_i = 204\,\text{s}$, $T_d = 9.51\,\text{s}$, $\text{PM} = 72.1^\circ$, $\text{GM} = 2.54$).
-  \item \textbf{Zone 4 — Peak Dwell ($225\,^\circ\text{C}$):} $K = 2.686$, $\tau = 178.4$, $K(\lambda + L/2) = 107.4 \implies K_p = 1.753$, $K_i = 0.00931$, $K_d = 16.6$ ($T_i = 188\,\text{s}$, $T_d = 9.47\,\text{s}$, $\text{PM} = 72.1^\circ$, $\text{GM} = 2.54$).
-  \item \textbf{Zone 5 — Cooling ($225\text{--}25\,^\circ\text{C}$):} The only admissible heating command is $O = 0\%$, so $K_p = K_i = K_d = 0$ and $\eta$ is reset. Passive loss $C_{\text{th}}\dot{T} = -Q(T)$ cools at $-0.84\,^\circ\text{C/s}$ at $225\,^\circ\text{C}$ and $-0.62\,^\circ\text{C/s}$ at $183\,^\circ\text{C}$, safely within the $6\,^\circ\text{C/s}$ IPC cool-down bound.
+  \item \textbf{Zone 1 --- Preheat ($25\text{--}150\,^\circ\text{C}$, $T_0 = 90\,^\circ\text{C}$):} $K = 4.062$, $\tau = 269.8$, $K(\lambda + L/2) = 162.5 \implies K_p = 1.722$, $K_i = 0.00615$, $K_d = 16.6$ ($T_i = 280\,\text{s}$, $T_d = 9.64\,\text{s}$, $\text{PM} = 72.0^\circ$, $\text{GM} = 2.54$).
+  \item \textbf{Zone 2 --- Soak ($150\text{--}170\,^\circ\text{C}$, $T_0 = 160\,^\circ\text{C}$):} $K = 3.314$, $\tau = 220.1$, $K(\lambda + L/2) = 132.6 \implies K_p = 1.736$, $K_i = 0.00754$, $K_d = 16.6$ ($T_i = 230\,\text{s}$, $T_d = 9.57\,\text{s}$, $\text{PM} = 72.1^\circ$, $\text{GM} = 2.54$).
+  \item \textbf{Zone 3 --- Reflow Ramp ($170\text{--}225\,^\circ\text{C}$, $T_0 = 200\,^\circ\text{C}$):} $K = 2.917$, $\tau = 193.7$, $K(\lambda + L/2) = 116.7 \implies K_p = 1.746$, $K_i = 0.00857$, $K_d = 16.6$ ($T_i = 204\,\text{s}$, $T_d = 9.51\,\text{s}$, $\text{PM} = 72.1^\circ$, $\text{GM} = 2.54$).
+  \item \textbf{Zone 4 --- Peak Dwell ($225\,^\circ\text{C}$):} $K = 2.686$, $\tau = 178.4$, $K(\lambda + L/2) = 107.4 \implies K_p = 1.753$, $K_i = 0.00931$, $K_d = 16.6$ ($T_i = 188\,\text{s}$, $T_d = 9.47\,\text{s}$, $\text{PM} = 72.1^\circ$, $\text{GM} = 2.54$).
+  \item \textbf{Zone 5 --- Cooling ($225\text{--}25\,^\circ\text{C}$):} The only admissible heating command is $O = 0\%$, so $K_p = K_i = K_d = 0$ and $\eta$ is reset. Passive loss $C_{\text{th}}\dot{T} = -Q(T)$ cools at $-0.84\,^\circ\text{C/s}$ at $225\,^\circ\text{C}$ and $-0.62\,^\circ\text{C/s}$ at $183\,^\circ\text{C}$, safely within the $6\,^\circ\text{C/s}$ IPC cool-down bound.
 \end{itemize}
 
 \begin{table}[htbp]
 \centering
+\small
+\setlength{\tabcolsep}{4pt}
 \caption{Exact IMC zone-wise PID gains ($\lambda = 30\,\text{s}$, $T_f = T_d/3$). Firmware units: multiply $K_p, K_i, K_d$ by $20$ for output in $\text{ms}$ within a $2000\,\text{ms}$ TPC window}
 \label{tab:zone_gains}
 \begin{tabular}{@{}lcccccc@{}}
@@ -404,7 +411,7 @@ Because $K_d = 16.6$ is identical across all heating zones and $K_p$ varies by l
 
 \section{Deterministic Recipe Generation and FastAPI Profile Pipeline}
 
-To support board-specific reflow scheduling in software (\texttt{FLUXION/backend/main.py} and \texttt{profile\_engine/}) without black-box machine-learning dependencies, the midsem proposal for an ML regression layer was replaced by a deterministic computer-vision and physics pipeline:
+To support board-specific reflow scheduling in software (within the backend and profile engine) without black-box machine-learning dependencies, the midsem proposal for an ML regression layer was replaced by a deterministic computer-vision and physics pipeline:
 \begin{enumerate}
   \item \emph{Deterministic Geometry Analysis (\texttt{vision/detector.py}):} Classical OpenCV Canny edge detection and morphological contour extraction quantify PCB component coverage without neural weights.
   \item \emph{Thermal Time-Constant Sizing (\texttt{thermal/heat\_transfer.py}):} Board area, thickness, copper factor, and component density determine effective PCB lag $\tau_{\text{pcb}}$.

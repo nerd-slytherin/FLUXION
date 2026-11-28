@@ -18,9 +18,10 @@ Table~\ref{tab:fixed_specs} lists the physical and hardware specifications of th
 
 \begin{table}[htbp]
 \centering
+\small
 \caption{Fixed specifications of the oven and control system}
 \label{tab:fixed_specs}
-\begin{tabular}{@{}ll@{}}
+\begin{tabularx}{\textwidth}{@{}lX@{}}
 \toprule
 \textbf{Parameter} & \textbf{Specification} \\
 \midrule
@@ -32,7 +33,7 @@ Actuator              & Zero-cross solid-state relay, heating only ($O \in [0, 1
 Controller            & ESP32 DevKit V1 (C++ discrete-time Zone-PID, $T_s = 1\,\text{s}$, $W = 2\,\text{s}$ TPC) \\
 Target baseline profile & Sn63Pb37 (peak $225\,^\circ\text{C}$, hold $10\,\text{s}$), plus SAC305 / Bismuth / Custom \\
 \bottomrule
-\end{tabular}
+\end{tabularx}
 \end{table}
 
 \section{Modelling and Control Assumptions}
@@ -41,23 +42,25 @@ The analytical derivations in Chapter~4 rest on the physical assumptions compile
 
 \begin{table}[htbp]
 \centering
+\small
+\setlength{\tabcolsep}{4pt}
 \caption{Assumptions and nominal parameters used for controller design (prior to hardware step test)}
 \label{tab:assumptions_detail}
-\begin{tabular}{@{}llll@{}}
+\begin{tabularx}{\textwidth}{@{}lllX@{}}
 \toprule
 \textbf{ID} & \textbf{Quantity} & \textbf{Assumed value} & \textbf{Physical basis} \\
 \midrule
-A1 & Heater power & $P_{\max} = 1280\,\text{W}$ at $230\,\text{V}$ ($R = 41.3\,\Omega$) & Nameplate oven rating \\
+A1 & Heater power & $P_{\max} = 1280\,\text{W}$, $230\,\text{V}$ ($41.3\,\Omega$) & Nameplate oven rating \\
 A2 & Ambient temperature & $T_{\text{amb}} = 25\,^\circ\text{C}$, constant & Laboratory ambient baseline \\
-A3 & Sample period, TPC window & $T_s = 1\,\text{s}$, $W = 2\,\text{s}$ ($2000\,\text{ms}$) & ESP32 firmware ($200 \times 10\,\text{ms}$ half-cycles) \\
+A3 & Sample and TPC window & $T_s = 1\,\text{s}$, $W = 2\,\text{s}$ ($2000\,\text{ms}$) & ESP32 firmware ($200 \times 10\,\text{ms}$ half-cycles) \\
 A4 & Actuator domain & $O \in [0, 100]\%$, heating only & Unidirectional SSR mains control \\
-A5 & Total heat capacity & $C_{\text{th}} = 850\,\text{J/K}$ & Typical 20\,L oven ($P_{\max}/C_{\text{th}} = 1.5\,^\circ\text{C/s}$ cold ramp) \\
+A5 & Total heat capacity & $C_{\text{th}} = 850\,\text{J/K}$ & Typical 20\,L oven ($P_{\max}/C_{\text{th}} = 1.5\,^\circ\text{C/s}$) \\
 A6 & Convective loss coeff. & $h_c = 2.13\,\text{W/K}$ & Full-power steady limit $\approx 325\,^\circ\text{C}$ \\
 A7 & Radiative loss coeff. & $\varepsilon\sigma A = 5.33 \times 10^{-9}\,\text{W/K}^4$ & Half of total thermal loss at $325\,^\circ\text{C}$ \\
-A8 & Element, sensor, transport & Table~\ref{tab:four_node_params} & Physical four-node estimates \\
-A9 & Reference profile & Sn63Pb37, peak $225\,^\circ\text{C}$, hold $10\,\text{s}$ & IPC limits, Table~\ref{tab:reflow_limits} \\
+A8 & Element, sensor, delay & See Table~\ref{tab:four_node_params} & Physical four-node estimates \\
+A9 & Reference profile & Sn63Pb37, peak $225\,^\circ\text{C}$, $10\,\text{s}$ hold & IPC limits, Table~\ref{tab:reflow_limits} \\
 \bottomrule
-\end{tabular}
+\end{tabularx}
 \end{table}
 
 \noindent Specifically, the following structural assumptions govern the controller synthesis:

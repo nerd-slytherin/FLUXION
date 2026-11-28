@@ -44,9 +44,11 @@ Table~\ref{tab:final_status} summarises the final deliverables across thermal mo
 
 \begin{table}[htbp]
 \centering
+\small
+\setlength{\tabcolsep}{4pt}
 \caption{Summary of final project deliverables and verification status}
 \label{tab:final_status}
-\begin{tabular}{@{}lll@{}}
+\begin{tabularx}{\textwidth}{@{}Xll@{}}
 \toprule
 \textbf{Work Item / Deliverable} & \textbf{Implementation / Artefact} & \textbf{Status} \\
 \midrule
@@ -57,10 +59,10 @@ Analytical IMC zone-wise PID gains ($\lambda = 30\,\text{s}$) & Zones 1--5, Tabl
 Nyquist delay-margin \& Lyapunov stability proofs & Theorems~\ref{thm:nyquist} \& \ref{thm:lyapunov} & Completed \\
 Conditional-integration anti-windup \& bounds & Theorem~\ref{thm:int_bound}, $K_i\eta \le 125\%$ & Completed \\
 Feedforward \& bumpless zone switching & Theorems~\ref{thm:ff_track} \& \ref{thm:bumpless} & Completed \\
-ESP32 firmware (Zone-PID, 50\,Hz TPC, safety FAULT) & \texttt{firmware/Reflow\_Controller.ino}, \texttt{reflow\_oven/} & Completed \\
-Web Serial dashboard \& FastAPI deterministic backend & \texttt{FLUXION.html}, \texttt{dashboard.html}, \texttt{backend/main.py} & Completed \\
-Closed-loop simulation \& anti-windup verification & \texttt{tests/verify\_control.py}, Table~\ref{tab:sim_results} & Completed \\
-Physical oven step-test calibration \& coupon reflow & Section~5.5 Eq.~\eqref{eq:step_recompute} protocol ready & Commissioning phase \\
+ESP32 firmware (Zone-PID, 50\,Hz TPC, safety FAULT) & \texttt{Reflow\_Controller.ino}, \texttt{reflow\_oven/} & Completed \\
+Web Serial dashboard \& FastAPI deterministic backend & \texttt{FLUXION.html}, \texttt{backend/main.py} & Completed \\
+Closed-loop simulation \& anti-windup verification & \texttt{verify\_control.py}, Table~\ref{tab:sim_results} & Completed \\
+Physical oven step-test calibration \& coupon reflow & Eq.~\eqref{eq:step_recompute} protocol ready & Commissioning \\
 \bottomrule
-\end{tabular}
+\end{tabularx}
 \end{table}
