@@ -1,0 +1,2 @@
+source_id,manufacturer,product,alloy,liquidus_c,peak_min_c,peak_max_c,ramp_rate_max_c_per_s,soak_time_min_s,soak_time_max_s,reflow_time_min_s,reflow_time_max_s,time_to_peak_min_s,time_to_peak_max_s,source_url
+KESTER_R500,Kester,R500,Sn63Pb37,183,210,230,1.8,30,120,45,60,210,396,https://www.kester.com/DesktopModules/Bring2mind/DMX/API/Entries/Download?Command=Core_Download&EntryId=934&PortalId=0&TabId=96&language=en-US

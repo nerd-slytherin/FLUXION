@@ -234,8 +234,7 @@ ZonePIDStep ZonePIDController::step(double T_k,
                                     bool faultActive,
                                     uint8_t modeId,
                                     unsigned long t_cycle_ms,
-                                    unsigned long halfCycleMs,
-                                    double aiBiasPct) {
+                                    unsigned long halfCycleMs) {
   ZonePIDStep out;
   if (dt_s <= 0.0) dt_s = 1.0;
 
@@ -296,7 +295,7 @@ ZonePIDStep ZonePIDController::step(double T_k,
     // TRACKING zone: Conditional integration + clamping anti-windup
     const double etaMax  = cfg_.oMaxPct / gains.Ki;
     const double etaCand = eta_ + (e_k * dt_s);
-    const double oCand   = pTerm + (gains.Ki * etaCand) + dTerm + aiBiasPct;
+    const double oCand   = pTerm + (gains.Ki * etaCand) + dTerm;
 
     const bool upperWindup = (oCand > cfg_.oMaxPct) && (e_k > 0.0);
     const bool lowerWindup = (oCand < 0.0)          && (e_k < 0.0);
@@ -314,7 +313,7 @@ ZonePIDStep ZonePIDController::step(double T_k,
     }
   }
 
-  const double oRaw     = pTerm + (gains.Ki * eta_) + dTerm + aiBiasPct;
+  const double oRaw     = pTerm + (gains.Ki * eta_) + dTerm;
   const double oClamped = clampDouble(oRaw, 0.0, cfg_.oMaxPct);
   const bool saturated  = (fabs(oRaw - oClamped) > 1e-6);
 

@@ -2,7 +2,7 @@
 
 **FLUXION** converts a commercial **20 L, 1280 W, 230 V AC / 50 Hz** electric toaster oven into a closed-loop SMT reflow oven using an **ESP32 DevKit V1**, a **Type-K thermocouple + MAX31855 SPI interface**, and a **Solid-State Relay (SSR)** driven by 50 Hz-aligned **Time-Proportional Control (TPC)**.
 
-> **Core Engineering Focus:** Eliminating integral wind-up robustly across `[0%, 100%]` actuator saturation, temperature-zone transitions, and multi-stage solder reflow profiles while guaranteeing closed-loop stability via **Lyapunov stability analysis**.
+> **Core Engineering Focus:** Replacing heuristic/ML thermal corrections with **three-layer Anti-Windup Zone-Scheduled PID**, deterministic OpenCV PCB layout geometry, and **Lyapunov stability verification** across `[0%, 100%]` actuator saturation and reflow stage transitions.
 
 ---
 
@@ -18,17 +18,17 @@
 ## 1. System Architecture
 
 ```
-  [16x2 I2C LCD + 3 Buttons] <──> [ESP32 DevKit V1] <── Web Serial (115200) ──> [dashboard.html]
-                                     │         ▲
-                              TPC (GPIO 4)    SPI (CLK=18, CS=5, DO=19)
-                                     ▼         │
-                            [Zero-Cross SSR]  [MAX31855 + Type-K TC]
+  [16x2 I2C LCD + 3 Buttons] <──> [ESP32 DevKit V1] <── Web Serial (115200) ──> [FLUXION.html / dashboard.html]
+                                     │         ▲                                         │ HTTP (Optional)
+                              TPC (GPIO 4)    SPI (CLK=18, CS=5, DO=19)                  ▼
+                                     ▼         │                                [FastAPI backend/main.py]
+                            [Zero-Cross SSR]  [MAX31855 + Type-K TC]            (Deterministic CV + Zone-PID)
                                      │         ▲
                                      ▼         │
                         [20 L / 1280 W / 230 V AC Oven Chamber]
 ```
 
-### Hardware & Pin Mapping (`firmware/reflow_oven/Config.h`)
+### Hardware & Pin Mapping (`firmware/reflow_oven/Config.h` & `firmware/Reflow_Controller.ino`)
 
 | Component | Interface / Pin | Notes |
 |---|---|---|
@@ -75,7 +75,7 @@ By **LaSalle's invariance principle**, the origin $(e, \tilde{\eta}) = (0,0)$ is
 
 $$A^2 \ge 4C \quad \left(\zeta = \frac{A}{2\sqrt{C}} \ge 1\right).$$
 
-Both conditions are checked online by `ZonePIDController::checkLyapunovStability()` and reported via serial (`lyapunov`) and the Web Serial dashboard.
+Both conditions are checked online by `ZonePIDController::checkLyapunovStability()` and reported via serial (`lyapunov`) and the Web Serial dashboards.
 
 ---
 
@@ -83,18 +83,52 @@ Both conditions are checked online by `ZonePIDController::checkLyapunovStability
 
 ```
 FLUXION/
+├── FLUXION.html                       # Primary Web Serial UI + FastAPI PCB Thermal Analyzer (Zero ML)
+├── dashboard.html                     # Compact standalone Web Serial + Anti-Windup Monitor
+├── backend/
+│   ├── main.py                        # FastAPI server (/ , /health , /analyze-pcb) powered by Zone-PID
+│   └── requirements.txt               # Lightweight FastAPI / OpenCV dependencies (no ML packages)
 ├── firmware/
+│   ├── Reflow_Controller.ino          # Single-file Arduino sketch with Anti-Windup Zone-PID & PROFILE cmd
 │   └── reflow_oven/
-│       ├── reflow_oven.ino      # ESP32 state machine, MAX31855, 50 Hz TPC, LCD, buttons, Web Serial
-│       ├── Config.h             # Hardware pins, 50 Hz TPC timing, safety & glitch-filter constants
-│       ├── Profiles.h           # SAC305, Sn63Pb37, Low-Temp Bismuth, and Custom profiles
-│       ├── ZonePID.h            # ZonePIDController, LyapunovResult, StepTestIdentifier interfaces
-│       └── ZonePID.cpp          # Anti-windup PID, zone scheduler, step-test math & Lyapunov checks
-├── dashboard.html               # Web Serial monitor (Chart.js, anti-windup & Lyapunov panels, CSV, SIM)
-├── platformio.ini               # Optional PlatformIO config for esp32dev
+│       ├── reflow_oven.ino            # Modular ESP32 firmware (PlatformIO & Arduino IDE)
+│       ├── Config.h                   # Hardware pins, 50 Hz TPC timing, safety & glitch-filter constants
+│       ├── Profiles.h                 # SAC305, Sn63Pb37, Low-Temp Bismuth, and Custom profiles
+│       ├── ZonePID.h                  # ZonePIDController, LyapunovResult, StepTestIdentifier interfaces
+│       └── ZonePID.cpp                # Anti-windup PID, zone scheduler, step-test math & Lyapunov checks
+├── profile_engine/
+│   ├── generator.py                   # Five-stage reflow profile generator
+│   ├── optimizer.py                   # Anti-Windup closed-loop schedule optimizer
+│   └── validator.py                   # IPC / Kester R500 specification validator
+├── thermal/
+│   ├── zone_pid.py                    # Python ZonePIDController & StepTestIdentifier (matches C++)
+│   ├── simulation.py                  # Open-loop physics & closed-loop Zone-PID Anti-Windup simulator
+│   ├── calibration.py                 # Step-test plant ID (L, T, K_pl, alpha, beta)
+│   ├── compare_models.py              # Naive PID vs. FLUXION Anti-Windup Zone-PID benchmark
+│   ├── heat_transfer.py               # Lumped PCB thermal tau & plant model helpers
+│   ├── feasibility_analysis.py        # Thermal feasibility sweep across oven & PCB tau
+│   ├── find_required_oven_tau.py      # Required oven time-constant sweep
+│   ├── pcb_profile_demo.py            # Five-stage profile comparison figure generator
+│   └── plot_thermal_comparison.py     # Reference reflow profile curve plotter
+├── vision/
+│   ├── detector.py                    # Deterministic OpenCV contour geometry analyzer (No YOLO/ML)
+│   ├── feature_extraction.py          # Bounding-box dimensions & density extraction
+│   └── measurements.py                # CLI PCB region measurement helper
+├── data/
+│   ├── reference/                     # reflow_specifications.csv & solder_specifications.json
+│   └── processed/                     # Generated thermal & anti-windup comparison plots/CSVs
 ├── tests/
-│   └── verify_control.py        # Lumped thermal simulation, anti-windup, TPC & Lyapunov verification
-├── .gitignore
+│   ├── verify_control.py              # Anti-windup, Lyapunov, step-test ID & TPC verification suite
+│   └── run_all_profiles_and_report.py # Full 4-profile simulation runner & PDF panel report generator
+├── results/                           # Verified CSV logs, plots & panel results report
+├── check_peak_time.py                 # Diagnostic peak-time runner
+├── check_specs.py                     # Specification & assumption inspector
+├── compare_thermal_models.py          # Naive PID vs. Anti-Windup PID comparison entrypoint
+├── create_calibration_template.py     # Step-test CSV template generator
+├── test_detection.py                  # Deterministic CV detector test
+├── test_thermal_response.py           # Closed-loop thermal step response test
+├── platformio.ini                     # PlatformIO configuration for esp32dev
+├── requirements.txt
 └── README.md
 ```
 
@@ -103,7 +137,7 @@ FLUXION/
 ## 4. Firmware Flashing Instructions
 
 ### Option A: Arduino IDE
-1. Open `firmware/reflow_oven/reflow_oven.ino` in **Arduino IDE**.
+1. Open `firmware/Reflow_Controller.ino` (single-file sketch) or `firmware/reflow_oven/reflow_oven.ino` (modular) in **Arduino IDE**.
 2. Install ESP32 board support (`esp32` by Espressif Systems) and select **ESP32 Dev Module**.
 3. Install required libraries via Library Manager:
    - `Adafruit MAX31855 library`
@@ -118,9 +152,9 @@ pio device monitor -b 115200
 
 ---
 
-## 5. Web Serial Dashboard (`dashboard.html`)
+## 5. Web Serial Dashboard (`FLUXION.html` / `dashboard.html`) & Backend
 
-1. Open `dashboard.html` in **Google Chrome** or **Microsoft Edge** (desktop; requires Web Serial API).
+1. Open `FLUXION.html` (or `dashboard.html`) in **Google Chrome** or **Microsoft Edge** (desktop; requires Web Serial API).
 2. Click **CONNECT** and choose the ESP32 serial port (`115200` baud).
 3. Select a solder profile (**SAC305** `Liq 217°C / Peak 245°C`, **Sn63Pb37** `Liq 183°C / Peak 220°C`, **Bismuth** `Liq 138°C / Peak 170°C`, or **Custom**) and click **▶ START**.
 4. Monitor live:
@@ -128,22 +162,26 @@ pio device monitor -b 115200
    - Canonical phase (`PREHEAT`, `SOAK`, `REFLOW`/`DWELL`, `COOL-DOWN`, `FAULT`) and active control zone (`HEATING`, `TRACKING`, `BRAKING`, `COOLING`, `FAULT`).
    - **Anti-Windup indicator** (`windupActive`), $O_{\text{raw}}$ vs. $O_{\text{clamped}}$, integral state $\eta$, and TPC $t_{\text{on}}$ (ms).
    - **Lyapunov Stability Monitor** ($A$, $C$, Theorem 1, $A^2 \ge 4C$).
-5. Click **↓ EXPORT CSV** at any time to download the complete run log.
-6. No hardware connected? Click **◎ SIMULATE** to run a browser-side lumped thermal simulation of the exact anti-windup zone-PID controller.
+5. **(Optional) Local FastAPI Backend (`backend/main.py`):**
+   ```bash
+   uvicorn backend.main:app --reload
+   ```
+   Upload a PCB photo in `FLUXION.html` to run deterministic OpenCV layout feature extraction + closed-loop Anti-Windup Zone-PID thermal simulation and send the validated `PROFILE,PYTHON_PCB,...` schedule directly to the ESP32.
+6. Click **↓ EXPORT CSV** at any time to download the complete run log, or **◎ SIMULATE** to run an offline browser-side simulation of the Anti-Windup Zone-PID controller.
 
 ---
 
-## 6. Step-Test & Tuning Workflow
+## 6. Step-Test, Verification & Tuning Workflow
 
 1. With the oven at ambient temperature, click **🧪 STEP TEST** in the dashboard or send `steptest:50:180` over serial (applies a safe 50% duty step for 180 s, capped at 80% duty and 230 °C safety cutoff).
 2. On completion, the firmware calculates dead time $L$, time constant $T$, plant gain $K_{\text{pl}}$, $\alpha = 1/T$, $\beta = \alpha K_{\text{pl}}/O_{\max}$, Ziegler–Nichols starting gains, and prints the **Lyapunov stability table** (`[LYAP]`).
-3. You can also feed externally measured curve parameters anytime via:
-   ```text
-   identify:<L_s>:<T_s>:<dT_ss_C>:<duty_pct>
-   plant:<alpha>:<beta>
-   lyapunov
+3. Run offline verification & benchmarks:
+   ```bash
+   python tests/verify_control.py
+   python compare_thermal_models.py
+   python test_thermal_response.py
+   python test_detection.py
    ```
-4. Run the offline verification suite (`python tests/verify_control.py`) to validate zone transitions, anti-windup clamping, 50 Hz TPC rounding, and Lyapunov inequalities against your identified parameters.
 
 ---
 

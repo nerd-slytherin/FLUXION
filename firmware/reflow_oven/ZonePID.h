@@ -107,8 +107,7 @@ public:
                    bool faultActive,
                    uint8_t modeId,
                    unsigned long t_cycle_ms,
-                   unsigned long halfCycleMs,
-                   double aiBiasPct = 0.0);
+                   unsigned long halfCycleMs);
 
   // Zone classification and gain schedule
   ControlZone classifyZone(double e_k,

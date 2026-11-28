@@ -1,12 +1,16 @@
 // =============================================================================
 // FLUXION — ESP32 Smart Reflow Oven Firmware (Zone-Scheduled Anti-Windup PID)
 // Hardware: 20 L, 1280 W, 230 V AC / 50 Hz oven + Type-K TC + MAX31855 + SSR
+// Mirrors smart-oven serial/profile workflow while replacing AI/ML bias with
+// 3-layer Anti-Windup Zone-PID + Lyapunov stability verification.
 // =============================================================================
 
 #include <Wire.h>
 #include <LiquidCrystal_I2C.h>
 #include "Adafruit_MAX31855.h"
 #include "esp_task_wdt.h"
+#include <math.h>
+#include <stdlib.h>
 
 #include "Config.h"
 #include "Profiles.h"
@@ -30,7 +34,15 @@ float   customLiquidus   = 183.0f;
 float   customPeakTemp   = 240.0f;
 float   overTempLimitC   = 280.0f;
 
-// ─── Firmware State Machine (Fig. 5) ─────────────────────────────────────────
+// ─── Remote Backend / Python Profile Storage (matching smart-oven contract) ──
+bool        pythonProfileLoaded = false;
+const float REMOTE_PROFILE_MAX_TEMP = 250.0f;
+float       pythonProfileTemp[NUM_WAYPOINTS];
+int         pythonProfileSoak[NUM_WAYPOINTS];
+int         pythonProfileTimeout[NUM_WAYPOINTS];
+char        pythonProfileName[20] = "PYTHON_PCB";
+
+// ─── Firmware State Machine ──────────────────────────────────────────────────
 enum CycleState : uint8_t {
   STATE_IDLE = 0,
   STATE_RAMPING,
@@ -59,12 +71,6 @@ unsigned long tOnMs      = 0UL;
 // ─── Step-Test Runtime ───────────────────────────────────────────────────────
 int           stepTestDurationS = STEPTEST_DEFAULT_S;
 unsigned long stepTestStartMs   = 0UL;
-
-// ─── Optional Dashboard Bias (ms -> %) ───────────────────────────────────────
-double        aiBiasMs          = 0.0;
-double        aiBiasSmoothedMs  = 0.0;
-unsigned long aiLastRxMs        = 0UL;
-const unsigned long AI_TIMEOUT_MS = 5000UL;
 
 // ─── Timing ──────────────────────────────────────────────────────────────────
 unsigned long windowStartMs   = 0UL;
@@ -100,6 +106,9 @@ void updateLcd();
 void updateButtons();
 void handleButtons();
 void loadProfile(uint8_t modeId);
+void loadPythonProfile();
+bool parseProfileNumber(const String& token, float& value);
+bool handleProfileCommand(const String& line);
 void startCycle(float bootTemp);
 void abortCycle(const char* reason);
 void latchFault(const char* reason);
@@ -138,10 +147,11 @@ void lcdPrint(uint8_t row, const char* text) {
 }
 
 // =============================================================================
-// Profile Loader
+// Profile Loaders & Remote PROFILE Command
 // =============================================================================
 void loadProfile(uint8_t modeId) {
   if (modeId >= PROFILE_SAC305 && modeId <= PROFILE_BISMUTH) {
+    pythonProfileLoaded = false;
     const ReflowProfile& p = BUILTIN_PROFILES[modeId - 1];
     for (int i = 0; i < NUM_WAYPOINTS; i++) {
       waypointTemp[i]    = p.temps[i];
@@ -150,6 +160,7 @@ void loadProfile(uint8_t modeId) {
     }
     overTempLimitC = p.overTempC;
   } else {
+    pythonProfileLoaded = false;
     waypointTemp[0] = 25.0f;
     waypointTemp[1] = (customLiquidus > 140.0f) ? (customLiquidus * 0.72f) : 100.0f;
     waypointTemp[2] = (customLiquidus > 155.0f) ? (customLiquidus - 33.0f) : (customLiquidus - 15.0f);
@@ -168,7 +179,115 @@ void loadProfile(uint8_t modeId) {
   }
 }
 
+void loadPythonProfile() {
+  if (!pythonProfileLoaded) return;
+  for (int i = 0; i < NUM_WAYPOINTS; i++) {
+    waypointTemp[i]    = pythonProfileTemp[i];
+    waypointSoak[i]    = pythonProfileSoak[i];
+    waypointTimeout[i] = pythonProfileTimeout[i];
+  }
+  float candidateOver = pythonProfileTemp[4] + 35.0f;
+  overTempLimitC = (candidateOver < ABSOLUTE_MAX_TEMP_C) ? candidateOver : ABSOLUTE_MAX_TEMP_C;
+  selectedMode   = PROFILE_CUSTOM;
+  customLiquidus = pythonProfileTemp[3];
+  customPeakTemp = pythonProfileTemp[4];
+}
+
+bool parseProfileNumber(const String& token, float& value) {
+  if (token.length() == 0) return false;
+  char* endPtr = nullptr;
+  const char* startPtr = token.c_str();
+  float parsed = strtof(startPtr, &endPtr);
+  if (endPtr == startPtr || *endPtr != '\0' || !isfinite(parsed)) return false;
+  value = parsed;
+  return true;
+}
+
+// Format: PROFILE,name,T0,S0,TO0,T1,S1,TO1,...,T5,S5,TO5
+bool handleProfileCommand(const String& line) {
+  String fields[20];
+  int fieldCount = 0;
+  int start = 0;
+
+  while (start <= (int)line.length() && fieldCount < 20) {
+    int comma = line.indexOf(',', start);
+    if (comma < 0) {
+      fields[fieldCount++] = line.substring(start);
+      start = (int)line.length() + 1;
+    } else {
+      fields[fieldCount++] = line.substring(start, comma);
+      start = comma + 1;
+    }
+  }
+
+  if (fieldCount != 20 || start <= (int)line.length() ||
+      !fields[0].equalsIgnoreCase("PROFILE")) {
+    Serial.println(F("[PROFILE_ERR] Expected PROFILE,name,18_values"));
+    return false;
+  }
+
+  String name = fields[1];
+  name.trim();
+  if (name.length() == 0 || name.length() >= sizeof(pythonProfileName)) {
+    Serial.println(F("[PROFILE_ERR] Name must be 1-19 characters"));
+    return false;
+  }
+
+  float temps[NUM_WAYPOINTS];
+  int soaks[NUM_WAYPOINTS];
+  int timeouts[NUM_WAYPOINTS];
+
+  for (int i = 0; i < NUM_WAYPOINTS; i++) {
+    float soakValue, timeoutValue;
+    if (!parseProfileNumber(fields[2 + i * 3], temps[i]) ||
+        !parseProfileNumber(fields[3 + i * 3], soakValue) ||
+        !parseProfileNumber(fields[4 + i * 3], timeoutValue)) {
+      Serial.println(F("[PROFILE_ERR] Invalid numeric field"));
+      return false;
+    }
+    if (temps[i] < 0.0f || temps[i] > REMOTE_PROFILE_MAX_TEMP ||
+        soakValue < 0.0f || soakValue > 900.0f ||
+        timeoutValue < 30.0f || timeoutValue > 1800.0f ||
+        floorf(soakValue) != soakValue || floorf(timeoutValue) != timeoutValue) {
+      Serial.println(F("[PROFILE_ERR] Value outside permitted range"));
+      return false;
+    }
+    soaks[i]    = (int)soakValue;
+    timeouts[i] = (int)timeoutValue;
+  }
+
+  if (temps[0] > 40.0f || temps[5] > 60.0f ||
+      temps[1] < temps[0] || temps[2] < temps[1] ||
+      temps[3] < temps[2] || temps[4] < temps[3]) {
+    Serial.println(F("[PROFILE_ERR] Invalid waypoint order"));
+    return false;
+  }
+
+  if (isRunning) {
+    Serial.println(F("[PROFILE_ERR] Stop cycle before loading profile"));
+    return false;
+  }
+
+  for (int i = 0; i < NUM_WAYPOINTS; i++) {
+    pythonProfileTemp[i]    = temps[i];
+    pythonProfileSoak[i]    = soaks[i];
+    pythonProfileTimeout[i] = timeouts[i];
+  }
+  strncpy(pythonProfileName, name.c_str(), sizeof(pythonProfileName) - 1);
+  pythonProfileName[sizeof(pythonProfileName) - 1] = '\0';
+  pythonProfileLoaded = true;
+  loadPythonProfile();
+
+  Serial.print(F("[PROFILE_OK] Loaded "));
+  Serial.print(pythonProfileName);
+  Serial.print(F(" | Peak="));
+  Serial.print(pythonProfileTemp[4], 1);
+  Serial.println(F("C | Heater NOT started"));
+  return true;
+}
+
 const char* getModeName() {
+  if (pythonProfileLoaded) return pythonProfileName;
   if (selectedMode >= PROFILE_SAC305 && selectedMode <= PROFILE_BISMUTH) {
     return BUILTIN_PROFILES[selectedMode - 1].name;
   }
@@ -234,7 +353,7 @@ void setup() {
   lastLcdMs       = millis();
 
   Serial.println(F("=== FLUXION v5.0 (Zone-Scheduled Anti-Windup PID + Lyapunov) ==="));
-  Serial.println(F("Commands: start|stop|reset|status|mode1-4|custom:Liq:Peak|steptest:Duty:Sec|identify:L:T:dT:du|plant:a:b|lyapunov"));
+  Serial.println(F("Commands: PROFILE,name,T0..TO5|start|stop|reset|status|mode1-4|custom:Liq:Peak|steptest:Duty:Sec|identify:L:T:dT:du|plant:a:b|lyapunov"));
   printLyapunovReport();
 }
 
@@ -315,17 +434,6 @@ void loop() {
   lastTickMs   = now;
   totalElapsed = (int)((now - cycleStartMs) / 1000UL);
 
-  // Smooth & timeout optional AI bias
-  if ((now - aiLastRxMs) > AI_TIMEOUT_MS) aiBiasMs = 0.0;
-  if (cycleState == STATE_COOLING_DOWN || cycleState == STATE_FAULT) {
-    aiBiasMs         = 0.0;
-    aiBiasSmoothedMs = 0.0;
-  } else {
-    double diff = aiBiasMs - aiBiasSmoothedMs;
-    if (fabs(diff) <= 5.0) aiBiasSmoothedMs = aiBiasMs;
-    else aiBiasSmoothedMs += (diff > 0.0 ? 5.0 : -5.0);
-  }
-
   // ── A. Read & filter Type-K thermocouple via MAX31855
   uint8_t tcFaultBits = 0;
   float tempC = readTempFiltered(&tcFaultBits);
@@ -392,7 +500,7 @@ void loop() {
     if (tempC >= (float)setpointC - 4.0f) {
       cycleState     = STATE_SOAKING;
       soakCounter    = 0;
-      pidCtrl.resetIntegral();  // Clear integral upon entering soak/dwell hold
+      pidCtrl.resetIntegral();  // Layer 2 anti-windup: clear integral upon entering soak/dwell hold
       lcdNeedsRedraw = true;
     }
   } else if (cycleState == STATE_SOAKING) {
@@ -416,8 +524,6 @@ void loop() {
 
   // ── E. Zone-Scheduled Discrete-Time PID with Anti-Windup
   const bool allowPidHeat = (cycleState == STATE_RAMPING || cycleState == STATE_SOAKING);
-  double aiBiasPct        = (aiBiasSmoothedMs / (double)T_CYCLE_MS) * 100.0;
-  if (tempC > overTempLimitC * 0.90f || !allowPidHeat) aiBiasPct = 0.0;
 
   lastStep = pidCtrl.step(
     (double)tempC,
@@ -427,8 +533,7 @@ void loop() {
     (cycleState == STATE_FAULT),
     selectedMode,
     T_CYCLE_MS,
-    MAINS_HALF_CYCLE_MS,
-    aiBiasPct
+    MAINS_HALF_CYCLE_MS
   );
   tOnMs = lastStep.t_on_ms;
 
@@ -484,14 +589,12 @@ void startCycle(float bootTemp) {
     pidCtrl.reset(bootTemp, ZONE_HEATING);
   }
 
-  isRunning        = true;
-  fanForced        = false;
-  idleReady        = false;
-  selectingMode    = false;
-  tOnMs            = 0UL;
-  aiBiasMs         = 0.0;
-  aiBiasSmoothedMs = 0.0;
-  totalElapsed     = 0;
+  isRunning     = true;
+  fanForced     = false;
+  idleReady     = false;
+  selectingMode = false;
+  tOnMs         = 0UL;
+  totalElapsed  = 0;
 
   const unsigned long now = millis();
   cycleStartMs    = now;
@@ -509,12 +612,10 @@ void startCycle(float bootTemp) {
 void abortCycle(const char* reason) {
   setSSR(false);
   setFan(255);
-  isRunning        = false;
-  fanForced        = true;
-  idleReady        = false;
-  tOnMs            = 0UL;
-  aiBiasMs         = 0.0;
-  aiBiasSmoothedMs = 0.0;
+  isRunning     = false;
+  fanForced     = true;
+  idleReady     = false;
+  tOnMs         = 0UL;
   if (stepId.isActive()) stepId.stop();
   pidCtrl.reset(lastValidTemp, ZONE_COOLING);
   cycleState = STATE_IDLE;
@@ -526,18 +627,16 @@ void abortCycle(const char* reason) {
 void latchFault(const char* reason) {
   setSSR(false);
   setFan(255);
-  isRunning        = false;
-  fanForced        = true;
-  idleReady        = false;
-  tOnMs            = 0UL;
-  aiBiasMs         = 0.0;
-  aiBiasSmoothedMs = 0.0;
+  isRunning     = false;
+  fanForced     = true;
+  idleReady     = false;
+  tOnMs         = 0UL;
   if (stepId.isActive()) stepId.stop();
   cycleState = STATE_FAULT;
 
   lastStep = pidCtrl.step(
     (double)lastValidTemp, setpointC, 1.0,
-    false, true, selectedMode, T_CYCLE_MS, MAINS_HALF_CYCLE_MS, 0.0
+    false, true, selectedMode, T_CYCLE_MS, MAINS_HALF_CYCLE_MS
   );
 
   Serial.print(F("[FAULT] "));
@@ -589,14 +688,14 @@ void startStepTest(float dutyPct, int durationS) {
   stepTestDurationS = durationS;
   stepId.start((double)t0, (double)dutyPct, O_MAX_PCT);
 
-  isRunning       = true;
-  selectingMode   = false;
-  fanForced       = false;
-  idleReady       = false;
-  cycleState      = STATE_STEPTEST;
-  setpointC       = t0;
-  totalElapsed    = 0;
-  tOnMs           = ZonePIDController::computeTpcOnTimeMs(dutyPct, T_CYCLE_MS, MAINS_HALF_CYCLE_MS);
+  isRunning     = true;
+  selectingMode = false;
+  fanForced     = false;
+  idleReady     = false;
+  cycleState    = STATE_STEPTEST;
+  setpointC     = t0;
+  totalElapsed  = 0;
+  tOnMs         = ZonePIDController::computeTpcOnTimeMs(dutyPct, T_CYCLE_MS, MAINS_HALF_CYCLE_MS);
 
   const unsigned long now = millis();
   stepTestStartMs = now;
@@ -725,7 +824,6 @@ const char* getCanonicalPhase() {
 }
 
 void logTelemetry(float tempC, const ZonePIDStep& s) {
-  // Structured key-value telemetry including all anti-windup & Lyapunov fields
   Serial.print(F("T_c:"));           Serial.print(tempC, 2);
   Serial.print(F(",T_sp:"));         Serial.print(setpointC, 1);
   Serial.print(F(",zone:"));         Serial.print(ZonePIDController::zoneName(s.zone));
@@ -753,7 +851,9 @@ void handleSerialCommand(String cmd) {
   String lower = cmd;
   lower.toLowerCase();
 
-  if (lower == "start") {
+  if (lower.startsWith("profile,")) {
+    handleProfileCommand(cmd);
+  } else if (lower == "start") {
     if (cycleState == STATE_FAULT) {
       Serial.println(F("[WARN] Clear FAULT first with 'reset'"));
       return;
@@ -761,6 +861,7 @@ void handleSerialCommand(String cmd) {
     if (!isRunning) {
       float t = thermocouple.readCelsius();
       if (isnan(t) || t < GLITCH_ZERO_MAX_C) t = lastValidTemp;
+      if (pythonProfileLoaded) loadPythonProfile();
       startCycle(t);
     }
   } else if (lower == "stop" || lower == "abort") {
@@ -778,13 +879,15 @@ void handleSerialCommand(String cmd) {
       Serial.println(F("[RESET] Controller ready."));
     }
   } else if (lower == "status") {
-    Serial.print(F("[STATUS] phase=")); Serial.print(getCanonicalPhase());
-    Serial.print(F(" zone="));          Serial.print(ZonePIDController::zoneName(pidCtrl.currentZone()));
-    Serial.print(F(" mode=M"));         Serial.print(selectedMode);
-    Serial.print(F(" T_c="));           Serial.print(lastValidTemp, 1);
-    Serial.print(F(" T_sp="));          Serial.print(setpointC, 1);
-    Serial.print(F(" eta="));           Serial.print(pidCtrl.currentEta(), 2);
-    Serial.print(F(" t_on_ms="));       Serial.println(tOnMs);
+    Serial.print(F("[STATUS] phase="));        Serial.print(getCanonicalPhase());
+    Serial.print(F(" zone="));                 Serial.print(ZonePIDController::zoneName(pidCtrl.currentZone()));
+    Serial.print(F(" mode=M"));                Serial.print(selectedMode);
+    Serial.print(F(" python_loaded="));        Serial.print(pythonProfileLoaded ? "yes" : "no");
+    Serial.print(F(" profile="));              Serial.print(pythonProfileLoaded ? pythonProfileName : getModeName());
+    Serial.print(F(" T_c="));                  Serial.print(lastValidTemp, 1);
+    Serial.print(F(" T_sp="));                 Serial.print(setpointC, 1);
+    Serial.print(F(" eta="));                  Serial.print(pidCtrl.currentEta(), 2);
+    Serial.print(F(" t_on_ms="));              Serial.println(tOnMs);
   } else if (lower == "lyapunov") {
     printLyapunovReport();
   } else if (lower == "mode1" || lower == "mode2" || lower == "mode3" || lower == "mode4") {
@@ -828,7 +931,6 @@ void handleSerialCommand(String cmd) {
     }
     startStepTest(duty, dur);
   } else if (lower.startsWith("identify:")) {
-    // identify:L:T:dTss:duty_pct
     float vals[4] = { 0, 0, 0, 0 };
     int idx = 0;
     int startPos = 9;
@@ -869,12 +971,6 @@ void handleSerialCommand(String cmd) {
         printLyapunovReport();
       }
     }
-  } else if (lower.startsWith("ai:")) {
-    int parsed = atoi(cmd.substring(3).c_str());
-    if (parsed >= -400 && parsed <= 600) {
-      aiBiasMs   = (double)parsed;
-      aiLastRxMs = millis();
-    }
   }
 }
 
@@ -896,7 +992,9 @@ void updateLcd() {
     return;
   }
   if (selectingMode && !isRunning) {
-    if (selectedMode <= 3) {
+    if (pythonProfileLoaded) {
+      snprintf(l0, sizeof(l0), "[PY] %-11s", pythonProfileName);
+    } else if (selectedMode <= 3) {
       snprintf(l0, sizeof(l0), "[M%d] %-11s", selectedMode, getModeName());
     } else {
       snprintf(l0, sizeof(l0), "[M4] L%3.0f P%3.0f  ", customLiquidus, customPeakTemp);
@@ -907,8 +1005,8 @@ void updateLcd() {
   }
   if (cycleState == STATE_DONE && !isRunning) {
     snprintf(l0, sizeof(l0), "T=%-5.1f  DONE!  ", lastValidTemp);
-    lcdPrint(1, "STR=Again CHG-M ");
     lcdPrint(0, l0);
+    lcdPrint(1, "STR=Again CHG-M ");
     return;
   }
   if (!isRunning && idleReady) {

@@ -1,0 +1,12 @@
+
+{
+  "reference_id": "AIM_SN63PB37_PRELIMINARY",
+  "manufacturer": "AIM Solder",
+  "alloy": "Sn63/Pb37",
+  "liquidus_c": 183,
+  "published_peak_min_c": 205,
+  "published_peak_max_c": 215,
+  "oven_max_c": 220,
+  "status": "RESEARCH_REFERENCE_ONLY",
+  "source": "https://www.aimsolder.com/products/sn63-pb37-leaded-solder-alloy/"
+}
