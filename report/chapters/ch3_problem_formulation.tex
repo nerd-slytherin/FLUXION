@@ -1,0 +1,68 @@
+\chapter{Problem Formulation and Objectives}
+
+\section{Problem Statement}
+
+The objective of this project is to regulate the chamber temperature $T(t)$ of a 1280\,W AC toaster oven so that a surface-mount PCB tracks a specified solder-paste reflow profile from ambient temperature ($25\,^\circ\text{C}$) up to peak reflow temperature ($225\,^\circ\text{C}$ for Sn63Pb37 or $245\,^\circ\text{C}$ for SAC305) and cools back safely without violating ramp-rate, soak, time-above-liquidus, or peak-temperature bounds.
+
+Because convective and radiative heat losses scale nonlinearly with $(T^4 - T_{\text{amb}}^4)$, both the DC process gain $K$ and thermal time constant $\tau$ drop substantially as the chamber warms from $90\,^\circ\text{C}$ to $225\,^\circ\text{C}$~\cite{yu2023}. Moreover, the SSR actuator is unidirectional (heating only, $O \in [0, 100]\%$) and exhibits non-negligible dead time ($L \approx 20\,\text{s}$) due to heating-element thermal mass, air transport, and thermocouple lag. Under actuator saturation, naive integral action winds up and causes severe overshoot, whereas naive resetting of the integral state to zero at waypoint transitions discards $15\text{--}56\%$ of steady holding duty and induces temperature sag. Consequently, the controller must:
+\begin{enumerate}
+  \item Model the physical multi-node thermal dynamics and reduce them to an accurate FOPDT plant;
+  \item Schedule analytically tuned IMC PID gains across defined temperature zones with adequate phase, gain, and delay margins;
+  \item Guarantee bounded integrator charge and bounded unwinding time via conditional-integration anti-windup;
+  \item Achieve zero ramp lag via feedforward and smooth inter-zone handoffs via bumpless integral transfer.
+\end{enumerate}
+
+\section{Oven and System Specifications}
+
+Table~\ref{tab:fixed_specs} lists the physical and hardware specifications of the retrofitted oven and embedded controller.
+
+\begin{table}[htbp]
+\centering
+\caption{Fixed specifications of the oven and control system}
+\label{tab:fixed_specs}
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{Parameter} & \textbf{Specification} \\
+\midrule
+Base unit             & Repurposed electric oven (Pigeon 20\,L OTG) \\
+Rated heater power    & $P_{\max} = P_{\text{rated}} = 1280\,\text{W}$ \\
+Supply \& line ratings & $230\,\text{V AC}$, $50\,\text{Hz}$, $R = V^2/P_{\max} = 41.3\,\Omega$, $I = 1280/230 \approx 5.57\,\text{A}$ \\
+Temperature sensor    & Exposed Type-K thermocouple with MAX31855 SPI module ($0.25\,^\circ\text{C}$ step) \\
+Actuator              & Zero-cross solid-state relay, heating only ($O \in [0, 100]\%$) \\
+Controller            & ESP32 DevKit V1 (C++ discrete-time Zone-PID, $T_s = 1\,\text{s}$, $W = 2\,\text{s}$ TPC) \\
+Target baseline profile & Sn63Pb37 (peak $225\,^\circ\text{C}$, hold $10\,\text{s}$), plus SAC305 / Bismuth / Custom \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Modelling and Control Assumptions}
+
+The analytical derivations in Chapter~4 rest on the physical assumptions compiled in Table~\ref{tab:assumptions_detail}, corresponding directly to the design baseline prior to physical step-test calibration on the modified chamber. Section~5.5 and Appendix~B specify the exact step-test procedure used to replace these nominal estimates with measured hardware parameters upon commissioning.
+
+\begin{table}[htbp]
+\centering
+\caption{Assumptions and nominal parameters used for controller design (prior to hardware step test)}
+\label{tab:assumptions_detail}
+\begin{tabular}{@{}llll@{}}
+\toprule
+\textbf{ID} & \textbf{Quantity} & \textbf{Assumed value} & \textbf{Physical basis} \\
+\midrule
+A1 & Heater power & $P_{\max} = 1280\,\text{W}$ at $230\,\text{V}$ ($R = 41.3\,\Omega$) & Nameplate oven rating \\
+A2 & Ambient temperature & $T_{\text{amb}} = 25\,^\circ\text{C}$, constant & Laboratory ambient baseline \\
+A3 & Sample period, TPC window & $T_s = 1\,\text{s}$, $W = 2\,\text{s}$ ($2000\,\text{ms}$) & ESP32 firmware ($200 \times 10\,\text{ms}$ half-cycles) \\
+A4 & Actuator domain & $O \in [0, 100]\%$, heating only & Unidirectional SSR mains control \\
+A5 & Total heat capacity & $C_{\text{th}} = 850\,\text{J/K}$ & Typical 20\,L oven ($P_{\max}/C_{\text{th}} = 1.5\,^\circ\text{C/s}$ cold ramp) \\
+A6 & Convective loss coeff. & $h_c = 2.13\,\text{W/K}$ & Full-power steady limit $\approx 325\,^\circ\text{C}$ \\
+A7 & Radiative loss coeff. & $\varepsilon\sigma A = 5.33 \times 10^{-9}\,\text{W/K}^4$ & Half of total thermal loss at $325\,^\circ\text{C}$ \\
+A8 & Element, sensor, transport & Table~\ref{tab:four_node_params} & Physical four-node estimates \\
+A9 & Reference profile & Sn63Pb37, peak $225\,^\circ\text{C}$, hold $10\,\text{s}$ & IPC limits, Table~\ref{tab:reflow_limits} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\noindent Specifically, the following structural assumptions govern the controller synthesis:
+\begin{enumerate}
+  \item Inside the switching window $W = 2\,\text{s}$, the thermal time constant satisfies $\tau \gg W$, justifying replacement of pulsed SSR power $P(t)$ by its window average $\bar{P} = P_{\max} O/100$ (proven in Lemma~\ref{lem:ripple}).
+  \item Within each linearised operating zone, deviations $\theta = T - T_0$ and $\mu = O - O_0$ around equilibrium $(T_0, O_0)$ obey the local FOPDT dynamics, while global heat losses $Q(T)$ are strictly increasing.
+  \item When actuator saturation occurs ($O = \text{sat}_{[0,100]}(v)$), conditional integration prevents excessive integral wind-up, allowing stability and unwinding bounds to be established rigorously.
+\end{enumerate}

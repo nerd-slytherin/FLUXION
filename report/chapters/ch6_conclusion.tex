@@ -1,0 +1,22 @@
+\chapter{Conclusion and Future Work}
+
+\section{Conclusion}
+
+This project designed, analysed, and implemented a complete closed-loop control system (\textbf{FLUXION}) to convert a commercial 20\,L, 1280\,W, 230\,V AC ($R = 41.3\,\Omega$) electric oven into a precision SMT reflow oven using an ESP32 DevKit V1 microcontroller, a Type-K thermocouple with MAX31855 SPI converter, and a zero-cross SSR driven via $2\,\text{s}$ ($50\,\text{Hz}$ half-cycle-aligned) Time-Proportional Control ($\Delta T_{\text{ripple}} \le 0.75\,^\circ\text{C}$).
+
+Starting from first-principles energy balances, the oven was modelled as a passive four-node thermal network (heating element, chamber, PCB load, and thermocouple probe) incorporating convective ($h_c = 2.13\,\text{W/K}$) and $T^4$ radiative ($\varepsilon\sigma A = 5.33\times 10^{-9}\,\text{W/K}^4$) heat losses, and systematically reduced via Skogestad's half-rule to a first-order-plus-dead-time model ($C_{\text{th}} = 850\,\text{J/K}$, $L = 20\,\text{s}$, $L_{\text{tot}} = 21.5\,\text{s}$). Operating-point linearisation proved the invariance of the high-frequency plant gain $\beta = K/\tau = P_{\max}/(100 C_{\text{th}}) = 0.01506\,^\circ\text{C}/(\text{s}\cdot\%)$ across temperature zones.
+
+By applying Internal Model Control (IMC) with closed-loop time constant $\lambda = 30\,\text{s} \approx 1.5 L$ and filtered derivative $T_f = T_d/3$, analytical zone-scheduled PID gains were derived for Preheat ($K_p=1.722, K_i=0.00615, K_d=16.6$), Soak ($K_p=1.736, K_i=0.00754, K_d=16.6$), Reflow Ramp ($K_p=1.746, K_i=0.00857, K_d=16.6$), Peak Dwell ($K_p=1.753, K_i=0.00931, K_d=16.6$), and passive Cooling ($O = 0\%$). These gains guarantee $\text{PM} \ge 72.0^\circ$, $\text{GM} \ge 2.54$, peak sensitivity $M_s \le 1.7$, and a $49.1\,\text{s}$ delay margin, complemented by a Lyapunov global asymptotic stability proof ($V = \frac{1}{2}e^2 + \frac{1}{2}C\tilde{\eta}^2$, $\dot{V} = -A e^2 \le 0$).
+
+To eliminate saturation-induced overshoot and inter-zone temperature sag, gated conditional-integration anti-windup was coupled with dead-time-compensated feedforward $u_{\text{ff}}(t)$ and bumpless zone switching. A formal integrator bound $-(100+D) \le K_i\eta(t) \le 100+D$ ($K_i\eta \le 125\%$ for $D \approx 25\%$) and saturation-independent unwinding time were proved, while bumpless integral transfer preserves up to $15\text{--}56\%$ holding duty across zone transitions. The complete ESP32 firmware, verification scripts, deterministic OpenCV/FastAPI profile backend, and Web Serial dashboard (\texttt{FLUXION.html} / \texttt{dashboard.html}) were successfully integrated and verified in simulation, reducing peak integral accumulation by $\sim 16\times$ relative to a naive fixed PID.
+
+\section{Future Work}
+
+Building on the completed control architecture and software suite, the following hardware commissioning and process-validation tasks are planned for physical deployment:
+\begin{enumerate}
+  \item \textbf{Physical Step-Test Calibration:} Execute the $40\text{--}50\%$ open-loop step test (\texttt{steptest:50:180}) on the retrofitted oven chamber, extract $(K, \tau, L, C_{\text{th}})$ and steady-state holding losses $Q(T)$ via~\eqref{eq:step_recompute}, and recompute/verify gains against $\text{PM} \ge 60^\circ$ and $\Delta L \ge L$.
+  \item \textbf{Multi-Point IPC-7801A PCB Profiling:} Instrument a verification test board with an auxiliary PCB-mounted Type-K thermocouple to measure board-to-air thermal lag ($\tau_{\text{pcb}}$) directly and validate spatial temperature uniformity across multiple runs.
+  \item \textbf{Controlled Active Cooling:} Integrate an SSR/PWM-driven exhaust damper or blower fan on GPIO~25 to track prescribed cool-down slopes ($\le 6\,^\circ\text{C/s}$) automatically without manual door opening.
+  \item \textbf{Solder-Joint Quality Verification:} Reflow test coupons using Sn63Pb37 and SAC305 pastes and inspect solder wetting, voiding, tombstoning, and post-reflow electrical functionality against IPC acceptance criteria.
+  \item \textbf{Non-Volatile Parameter Persistence:} Store step-test-identified $(K, \tau, L, C_{\text{th}})$ and user-calibrated solder profiles in ESP32 NVS (\texttt{Preferences}) across power cycles.
+\end{enumerate}

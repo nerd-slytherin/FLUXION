@@ -1,0 +1,66 @@
+\appendix
+
+\chapter{Mathematical Derivations}
+
+\section{Derivation of the Closed-Loop Error Equation}
+
+Starting from the linearised error dynamics $\dot{e} = -\alpha e - \beta O + d_0$ ($d_0 = \alpha(T_{\text{sp}} - T_{\text{amb}})$) and the continuous-time controller $O = K_p e + K_i\eta + K_d\dot{e}$:
+\begin{align*}
+\dot{e} &= -\alpha e - \beta\left(K_p e + K_i\eta + K_d\dot{e}\right) + d_0 \\
+\implies (1 + \beta K_d)\dot{e} &= -(\alpha + \beta K_p)e - \beta K_i\eta + d_0 \\
+\implies \dot{e} &= -\underbrace{\frac{\alpha + \beta K_p}{1 + \beta K_d}}_{A}e - \underbrace{\frac{\beta K_i}{1 + \beta K_d}}_{C}\eta + \frac{d_0}{1 + \beta K_d}.
+\end{align*}
+At equilibrium $\dot{e} = 0$ and $e = 0$, so $-C\eta^* + d_0/(1 + \beta K_d) = 0$, which yields
+\begin{equation*}
+\eta^* = \frac{d_0}{(1 + \beta K_d)C} = \frac{d_0}{\beta K_i}.
+\end{equation*}
+Introducing the shifted integral state $\tilde{\eta} = \eta - \eta^*$:
+\begin{equation*}
+-C\eta + \frac{d_0}{1 + \beta K_d} = -C\tilde{\eta} - C\eta^* + \frac{d_0}{1 + \beta K_d} = -C\tilde{\eta},
+\end{equation*}
+leaving $\dot{e} = -A e - C\tilde{\eta}$ and $\dot{\tilde{\eta}} = \dot{\eta} = e$, as used in Theorem~\ref{thm:lyapunov}.
+
+\section{Proof of Integrator Bound under Conditional Integration (Theorem~\ref{thm:int_bound})}
+
+Let $D = K_d\sup_t |\dot{T}(t)|$, $u_{\text{ff}} \in [0,100]$, $K_i > 0$, $\eta(0) = 0$, and $v = u_{\text{ff}} + K_p e + K_i\eta + K_d\delta$ with $\dot{\eta} = \sigma(e,v)e$ defined in~\eqref{eq:cond_int}.
+
+\paragraph{Upper bound ($K_i\eta(t) \le 100 + D$).}
+The integral state $\eta$ can strictly increase only when $\sigma(e,v) = 1$ and $e > 0$, which requires $v < 100$. Expanding $v < 100$ gives
+\begin{equation*}
+K_i\eta < 100 - u_{\text{ff}} - K_p e - K_d\delta < 100 + D,
+\end{equation*}
+because $u_{\text{ff}} \ge 0$, $K_p e > 0$, and $-K_d\delta = K_d\dot{T} \le D$. Suppose for contradiction that $K_i\eta(t_1) > M := 100 + D$ at some $t_1 > 0$. By continuity of $\eta$ and $K_i\eta(0) = 0 < M$, let $t_0 < t_1$ be the last instant at which $K_i\eta(t_0) = M$. On the entire interval $(t_0, t_1]$, $K_i\eta > M$ holds, forcing either $e \le 0$ or $v \ge 100$ (so $\sigma = 0$ whenever $e > 0$). Thus $\dot{\eta} \le 0$ throughout $(t_0, t_1]$, implying $K_i\eta(t_1) \le K_i\eta(t_0) = M$, a contradiction.
+
+\paragraph{Lower bound ($K_i\eta(t) \ge -(100 + D)$).}
+Symmetrically, $\eta$ can decrease only when $\sigma(e,v) = 1$ and $e < 0$, which requires $v > 0$, i.e.\
+\begin{equation*}
+K_i\eta > -u_{\text{ff}} - K_p e - K_d\delta \ge -100 - D,
+\end{equation*}
+since $u_{\text{ff}} \le 100$, $K_p e < 0$, and $-K_d\delta \ge -D$. Repeating the last-exit continuity argument rules out $K_i\eta < -(100+D)$, and when $u_{\text{ff}} = 0$ the lower bound tightens immediately to $-D$.
+
+\chapter{Summary of Final Project Deliverables and Status}
+
+Table~\ref{tab:final_status} summarises the final deliverables across thermal modelling, analytical controller synthesis, embedded firmware, browser/backend software, and verification.
+
+\begin{table}[htbp]
+\centering
+\caption{Summary of final project deliverables and verification status}
+\label{tab:final_status}
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Work Item / Deliverable} & \textbf{Implementation / Artefact} & \textbf{Status} \\
+\midrule
+Literature survey (IPC-7801A, IMC, Skogestad, Lyapunov) & Chapter~2 & Completed \\
+Four-node thermal energy-balance network & Eqs.~\eqref{eq:node_elem}--\eqref{eq:heat_loss}, Table~\ref{tab:four_node_params} & Completed \\
+FOPDT reduction \& operating-point $\beta$-invariance & Skogestad half-rule, Table~\ref{tab:fopdt_fit} & Completed \\
+Analytical IMC zone-wise PID gains ($\lambda = 30\,\text{s}$) & Zones 1--5, Table~\ref{tab:zone_gains} & Completed \\
+Nyquist delay-margin \& Lyapunov stability proofs & Theorems~\ref{thm:nyquist} \& \ref{thm:lyapunov} & Completed \\
+Conditional-integration anti-windup \& bounds & Theorem~\ref{thm:int_bound}, $K_i\eta \le 125\%$ & Completed \\
+Feedforward \& bumpless zone switching & Theorems~\ref{thm:ff_track} \& \ref{thm:bumpless} & Completed \\
+ESP32 firmware (Zone-PID, 50\,Hz TPC, safety FAULT) & \texttt{firmware/Reflow\_Controller.ino}, \texttt{reflow\_oven/} & Completed \\
+Web Serial dashboard \& FastAPI deterministic backend & \texttt{FLUXION.html}, \texttt{dashboard.html}, \texttt{backend/main.py} & Completed \\
+Closed-loop simulation \& anti-windup verification & \texttt{tests/verify\_control.py}, Table~\ref{tab:sim_results} & Completed \\
+Physical oven step-test calibration \& coupon reflow & Section~5.5 Eq.~\eqref{eq:step_recompute} protocol ready & Commissioning phase \\
+\bottomrule
+\end{tabular}
+\end{table}

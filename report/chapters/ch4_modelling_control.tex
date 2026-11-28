@@ -1,0 +1,412 @@
+\chapter{Mathematical Modelling and Controller Design}
+
+\section{Heater Power, Time-Proportional Control, and Four-Node Thermal Network}
+
+\subsection{Heater Power and Switching Ripple}
+
+With a nameplate rating $P_{\max} = 1280\,\text{W}$ on $230\,\text{V AC}$, the heating element resistance is
+\begin{equation}
+R = \frac{V^2}{P_{\text{rated}}} = \frac{230^2}{1280} = 41.3\,\Omega.
+\end{equation}
+The zero-cross SSR switches mains power either ON or OFF, $s(t) \in \{0,1\}$, and within each Time-Proportional Control (TPC) window of length $W = 2\,\text{s}$ ($2000\,\text{ms}$, aligned to $10\,\text{ms}$ half-cycles at $50\,\text{Hz}$), the heater ON-time is $t_{\text{on}} = W O / 100$ for controller output $O \in [0, 100]\%$. Hence the instantaneous and window-averaged electrical powers are
+\begin{equation}
+P(t) = \frac{V^2}{R}\,s(t), \qquad \bar{P} = \frac{1}{W}\int_{kW}^{(k+1)W} P(t)\,dt = P_{\max}\,\frac{O}{100}.
+\label{eq:avg_power}
+\end{equation}
+
+\begin{lemma}[Switching ripple]
+\label{lem:ripple}
+With duty $d = O/100$, the chamber-temperature ripple caused by TPC switching satisfies
+\begin{equation}
+\Delta T_{\text{ripple}} \le \frac{P_{\max} W}{C_{\text{th}}}\,d(1-d) \le \frac{1280 \times 2}{850} \cdot \frac{1}{4} = 0.75\,^\circ\text{C}.
+\label{eq:ripple}
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Relative to the window-average trajectory, the chamber gains heat at the excess rate $(1-d)P_{\max}/C_{\text{th}}$ during the ON-interval $dW$, and loses it at $d\,P_{\max}/C_{\text{th}}$ during the OFF-interval $(1-d)W$. The peak-to-peak deviation is therefore $(1-d)P_{\max}dW/C_{\text{th}}$, which attains its maximum at $d = \frac{1}{2}$.
+\end{proof}
+
+Because $0.75\,^\circ\text{C}$ corresponds to only three MAX31855 ADC quantisation steps ($0.25\,^\circ\text{C}$ resolution), replacing the pulsed power $P(t)$ by its continuous average $\bar{P}$ in the thermal ODEs is well justified.
+
+\subsection{Four-Node Energy-Balance Model}
+
+Let $T_e$, $T$, $T_b$, and $T_m$ denote the temperatures of the heating element, oven chamber, PCB load, and measured thermocouple bead, respectively. Writing \emph{stored power = power in $-$ power out} for each node yields the coupled energy-balance equations:
+\begin{align}
+C_e \dot{T}_e &= P_{\max}\,\frac{O(t)}{100} - G_e (T_e - T), \label{eq:node_elem} \\
+C_o \dot{T}   &= G_e (T_e - T) - Q(T) - G_b (T - T_b), \label{eq:node_cham} \\
+C_b \dot{T}_b &= G_b (T - T_b), \label{eq:node_pcb} \\
+\tau_{tc} \dot{T}_m &= T(t - \theta_a) - T_m, \label{eq:node_tc}
+\end{align}
+where the total heat loss $Q(T)$ to the ambient room incorporates both linear convection and $T^4$ thermal radiation:
+\begin{equation}
+Q(T) = h_c (T - T_{\text{amb}}) + \varepsilon \sigma A \left[(T + 273.15)^4 - (T_{\text{amb}} + 273.15)^4\right].
+\label{eq:heat_loss}
+\end{equation}
+
+Table~\ref{tab:four_node_params} lists the nominal physical parameters of the four-node network prior to hardware calibration, and Table~\ref{tab:symbols} summarises all model and controller symbols.
+
+\begin{table}[htbp]
+\centering
+\caption{Parameters of the four-node thermal network (assumed nominal baseline)}
+\label{tab:four_node_params}
+\begin{tabular}{@{}llll@{}}
+\toprule
+\textbf{Parameter} & \textbf{Symbol} & \textbf{Value} & \textbf{Physical basis} \\
+\midrule
+Element heat capacity        & $C_e$       & $200\,\text{J/K}$   & $\approx 0.4\,\text{kg}$ steel/NiCr sheath \\
+Element--chamber conductance & $G_e$       & $8.5\,\text{W/K}$   & Element $\approx 150\,^\circ\text{C}$ above chamber at full power \\
+Chamber heat capacity        & $C_o$       & $650\,\text{J/K}$   & $C_e + C_o = C_{\text{th}} = 850\,\text{J/K}$ \\
+PCB heat capacity            & $C_b$       & $40\,\text{J/K}$    & $100\,\text{cm}^2 \times 1.6\,\text{mm}$ FR-4 board + components \\
+Chamber--PCB conductance     & $G_b$       & $0.35\,\text{W/K}$  & PCB thermal lag $C_b/G_b = 113\,\text{s}$ \\
+Thermocouple lag             & $\tau_{tc}$ & $4\,\text{s}$       & Exposed Type-K bead \\
+Air transport delay          & $\theta_a$  & $2.5\,\text{s}$     & Natural/forced convection transit from element to probe \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Symbols used in the thermal model and controller}
+\label{tab:symbols}
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Symbol} & \textbf{Meaning} & \textbf{Unit} \\
+\midrule
+$T, T_{\text{amb}}, T_{\text{sp}}$ & Chamber, ambient ($25\,^\circ\text{C}$), and set-point temperature & $^\circ\text{C}$ \\
+$C_{\text{th}}$ & Effective chamber + element thermal capacitance ($850\,\text{J/K}$) & $\text{J/K}$ \\
+$P_{\max}$ & Maximum heater power ($1280\,\text{W}$ at $230\,\text{V AC}$) & $\text{W}$ \\
+$h(T_0)$ & Local incremental heat-loss slope at operating point $T_0$ & $\text{W/K}$ \\
+$K, \tau, L$ & Local FOPDT DC gain ($^\circ\text{C}/\%$), time constant ($\text{s}$), dead time ($\text{s}$) & -- \\
+$O, u_{\text{ff}}$ & Clamped SSR duty $[0, 100]\%$ and feedforward command & $\%$ \\
+$\alpha = 1/\tau$ & Effective cooling coefficient ($h(T_0)/C_{\text{th}}$) & $\text{s}^{-1}$ \\
+$\beta = P_{\max}/(100\,C_{\text{th}})$ & Operating-point-invariant heater gain ($0.01506$) & $^\circ\text{C}/(\text{s}\cdot\%)$ \\
+$e = T_{\text{sp}} - T$ & Tracking error & $^\circ\text{C}$ \\
+$\eta, \delta = -\dot{T}$ & Integral error state ($^\circ\text{C}\cdot\text{s}$) and derivative-on-measurement ($^\circ\text{C/s}$) & -- \\
+$K_p, K_i, K_d$ & Proportional, integral, and derivative PID gains & $\%$ units \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Basic Passivity Property.} The right-hand sides of~\eqref{eq:node_elem}--\eqref{eq:node_tc} are locally Lipschitz, ensuring existence and uniqueness of trajectories. Summing~\eqref{eq:node_elem}--\eqref{eq:node_pcb} with total stored thermal energy $E = C_e T_e + C_o T + C_b T_b$ gives
+\begin{equation}
+\dot{E} = P_{\max}\frac{O}{100} - Q(T),
+\label{eq:passivity}
+\end{equation}
+showing that the oven is strictly passive: only room heat loss $Q(T)$ dissipates energy. Since $Q(T)$ is strictly increasing, the unforced state ($O = 0$, all nodes at $T_{\text{amb}}$) is globally asymptotically stable.
+
+\section{Reduction to First-Order Plus Dead-Time (FOPDT) Model}
+
+Linearising~\eqref{eq:node_elem}--\eqref{eq:node_tc} around $200\,^\circ\text{C}$ reveals four distinct thermal modes with time constants $4.0\,\text{s}$ (thermocouple sensor), $17.4\,\text{s}$ (heating element), $105\,\text{s}$ (PCB load), and $218\,\text{s}$ (chamber):
+\begin{enumerate}
+  \item \emph{PCB pole--zero near-cancellation:} Because the PCB stores only $C_b/C_{\text{th}} = 4.7\%$ of the total thermal capacity, its pole is nearly cancelled by a nearby zero, altering the measured chamber step response by at most $1.4\%$.
+  \item \emph{Skogestad's half-rule reduction~\cite{skogestad2003}:} Combining the slow chamber pole $\tau_1$, the secondary element pole $\tau_2$, sensor lag $\tau_{tc}$, and transport delay $\theta_a$ gives the FOPDT transfer model:
+  \begin{equation}
+  \frac{K\,e^{-\theta_a s}}{(\tau_1 s + 1)(\tau_2 s + 1)(\tau_{tc} s + 1)} \approx \frac{K\,e^{-L s}}{\tau s + 1}, \qquad \tau \approx \tau_1 + \frac{\tau_2}{2}, \quad L \approx \theta_a + \frac{\tau_2}{2} + \tau_{tc}.
+  \label{eq:half_rule}
+  \end{equation}
+\end{enumerate}
+
+A least-squares fit to the full four-node step response across operating temperatures produces Table~\ref{tab:fopdt_fit}. Notice that the dead time remains essentially constant near $20.5\,\text{s}$, so $L = 20\,\text{s}$ is adopted across all heating zones, while the one-node value $\tau = C_{\text{th}}/h$ is $7\text{--}9\%$ smaller than the full fit—making the resulting proportional gain conservative since $K_p \propto \tau$ and $K_i$ is independent of $\tau$.
+
+\begin{table}[htbp]
+\centering
+\caption{Least-squares FOPDT fits of the four-node thermal step response}
+\label{tab:fopdt_fit}
+\begin{tabular}{@{}ccccc@{}}
+\toprule
+\textbf{Operating point} & $K$ ($^\circ\text{C}/\%$) & $\tau$ fit ($\text{s}$) & $L$ fit ($\text{s}$) & $\tau = C_{\text{th}}/h$ ($\text{s}$) \\
+\midrule
+$90\,^\circ\text{C}$  & $4.06$ & $291$ & $20.6$ & $270$ \\
+$160\,^\circ\text{C}$ & $3.31$ & $239$ & $20.5$ & $220$ \\
+$200\,^\circ\text{C}$ & $2.92$ & $212$ & $20.4$ & $194$ \\
+$225\,^\circ\text{C}$ & $2.68$ & $196$ & $20.4$ & $178$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The reduced nonlinear FOPDT tuning plant is therefore
+\begin{equation}
+C_{\text{th}}\dot{T} = P_{\max}\frac{O(t - L)}{100} - Q(T), \qquad C_{\text{th}} = 850\,\text{J/K}, \quad L = 20\,\text{s}.
+\label{eq:fopdt_nonlinear}
+\end{equation}
+
+\subsection{Equilibrium, Linearisation, and Operating-Point Invariance}
+
+Holding a steady chamber temperature $T_0$ requires an equilibrium duty
+\begin{equation}
+O_0 = \frac{100\,Q(T_0)}{P_{\max}}, \qquad \text{feasible iff } Q(T_0) \le P_{\max} \; (T_0 \le 325\,^\circ\text{C}).
+\label{eq:equil_duty}
+\end{equation}
+Defining deviations $\theta = T - T_0$, $\mu = O - O_0$, and approximating $Q(T) \approx Q(T_0) + h(T_0)\theta$ via the local incremental loss slope
+\begin{equation}
+h(T_0) = \left.\frac{dQ}{dT}\right|_{T_0} = h_c + 4\varepsilon\sigma A (T_0 + 273.15)^3,
+\label{eq:local_h}
+\end{equation}
+substituting into~\eqref{eq:fopdt_nonlinear} and dividing by $h(T_0)$ yields the linearised zone model:
+\begin{equation}
+\tau \dot{\theta} + \theta = K\,\mu(t - L), \qquad K = \frac{P_{\max}}{100\,h(T_0)}, \quad \tau = \frac{C_{\text{th}}}{h(T_0)}, \quad G(s) = \frac{\Theta(s)}{M(s)} = \frac{K\,e^{-L s}}{\tau s + 1}.
+\label{eq:fopdt_tf}
+\end{equation}
+
+\begin{lemma}[Invariance of $\beta$]
+\label{lem:beta_inv}
+The ratio of plant DC gain to time constant is strictly independent of the operating temperature $T_0$:
+\begin{equation}
+\beta = \frac{K}{\tau} = \frac{P_{\max}}{100\,C_{\text{th}}} = \frac{1280}{85\,000} = 0.01506\,^\circ\text{C}/(\text{s}\cdot\%).
+\label{eq:beta_inv}
+\end{equation}
+\end{lemma}
+\begin{proof}
+$K/\tau = \big(P_{\max}/(100h)\big)/\big(C_{\text{th}}/h\big) = P_{\max}/(100 C_{\text{th}})$; $h(T_0)$ cancels identically.
+\end{proof}
+
+Consequently, for crossover frequencies $\omega \gg 1/\tau$, the plant exhibits the same high-frequency asymptote $G(j\omega) \approx \beta e^{-j\omega L}/(j\omega)$ across all heating zones, explaining why derivative and proportional gains remain virtually invariant with temperature.
+
+\subsection{Discrete-Time ZOH Model and Local Zone Plants}
+
+With zero-order hold and firmware sampling period $T_s = 1\,\text{s}$,~\eqref{eq:fopdt_tf} discretises exactly as
+\begin{equation}
+\theta[k+1] = a\,\theta[k] + b\,\mu[k-d], \qquad a = e^{-T_s/\tau}, \quad b = K(1 - a) \approx 0.0150, \quad d = \frac{L}{T_s} = 20,
+\label{eq:zoh_model}
+\end{equation}
+giving $G(z) = b\,z^{-(d+1)}/(1 - a z^{-1})$. Table~\ref{tab:local_plants} compiles the linearised plant parameters across the five reflow zones, where $\dot{T}_{\max}(T_0) = (P_{\max} - Q(T_0))/C_{\text{th}}$ denotes the maximum physically achievable heating rate.
+
+\begin{table}[htbp]
+\centering
+\caption{Local FOPDT plant parameters linearised at the midpoint of each reflow zone}
+\label{tab:local_plants}
+\begin{tabular}{@{}llccccccc@{}}
+\toprule
+\textbf{Zone} & \textbf{Range ($^\circ\text{C}$)} & $T_0$ ($^\circ\text{C}$) & $h$ ($\text{W/K}$) & $K$ ($^\circ\text{C}/\%$) & $\tau$ ($\text{s}$) & $O_0$ ($\%$) & $\dot{T}_{\max}$ ($^\circ\text{C/s}$) & $a$ \\
+\midrule
+1 Preheat     & $25\text{--}150$  & $90$  & $3.15$ & $4.062$ & $269.8$ & $14.8$ & $1.28$  & $0.99630$ \\
+2 Soak        & $150\text{--}170$ & $160$ & $3.86$ & $3.314$ & $220.1$ & $33.8$ & $1.00$  & $0.99547$ \\
+3 Reflow ramp & $170\text{--}225$ & $200$ & $4.39$ & $2.917$ & $193.7$ & $46.7$ & $0.80$  & $0.99485$ \\
+4 Peak dwell  & $225$             & $225$ & $4.77$ & $2.686$ & $178.4$ & $55.6$ & $0.67$  & $0.99441$ \\
+5 Cooling     & $225\text{--}25$  & --    & --     & --      & --      & $0$    & $-0.84$ & --        \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Analytical IMC PID Derivation and Selection of $\lambda$}
+
+Applying Internal Model Control (IMC)~\cite{rivera1986} to $G(s) = K e^{-L s}/(\tau s + 1)$:
+\begin{enumerate}
+  \item \emph{Pad\'e approximation of dead time:} Replacing $e^{-L s} \approx (1 - \frac{L}{2}s)/(1 + \frac{L}{2}s)$ yields $\tilde{G}(s) = \frac{K(1 - \frac{L}{2}s)}{(\tau s + 1)(1 + \frac{L}{2}s)}$.
+  \item \emph{All-pass / minimum-phase factorisation:} Factor $\tilde{G} = G_+ G_-$ with non-invertible RHP zero $G_+(s) = 1 - \frac{L}{2}s$ and invertible factor $G_-(s) = \frac{K}{(\tau s + 1)(1 + \frac{L}{2}s)}$.
+  \item \emph{IMC filter:} Set $Q_{\text{IMC}}(s) = G_-^{-1}(s)\frac{1}{\lambda s + 1} = \frac{(\tau s + 1)(1 + \frac{L}{2}s)}{K(\lambda s + 1)}$, producing nominal first-order closed-loop response $T_{\text{cl}}(s) = \frac{1 - \frac{L}{2}s}{\lambda s + 1}$ with $T_{\text{cl}}(0) = 1$.
+  \item \emph{Equivalent unity-feedback controller:} $C(s) = \frac{Q_{\text{IMC}}}{1 - \tilde{G}Q_{\text{IMC}}} = \frac{(\tau s + 1)(1 + \frac{L}{2}s)}{K(\lambda + L/2)s}$.
+  \item \emph{Exact PID coefficient matching:} Expanding the numerator against $C(s) = K_p + \frac{K_i}{s} + K_d s$ yields:
+  \begin{equation}
+  K_p = \frac{\tau + L/2}{K(\lambda + L/2)}, \qquad K_i = \frac{1}{K(\lambda + L/2)}, \qquad K_d = \frac{\tau L}{2K(\lambda + L/2)},
+  \label{eq:imc_gains}
+  \end{equation}
+  with equivalent time constants $T_i = K_p/K_i = \tau + L/2$ and $T_d = K_d/K_p = \tau L/(2\tau + L)$.
+  \item \emph{Practical derivative filtering:} To avoid amplifying $0.25\,^\circ\text{C}$ MAX31855 quantisation steps, the derivative path is filtered as $\frac{K_d s}{T_f s + 1}$ with $T_f = T_d / 3 \approx 3.2\,\text{s}$, reducing phase margin by less than $1^\circ$.
+\end{enumerate}
+
+\subsection{Closed-Form Robustness Margins and Selection of $\lambda = 30\,\text{s}$}
+
+Substituting~\eqref{eq:imc_gains} into the exact plant cancels the pole at $s = -1/\tau$, leaving the exact loop transfer function
+\begin{equation}
+\mathcal{L}(s) = C(s)G(s) = \frac{\left(1 + \frac{L}{2}s\right) e^{-L s}}{\left(\lambda + \frac{L}{2}\right) s}.
+\label{eq:loop_tf}
+\end{equation}
+Setting $|\mathcal{L}(j\omega_c)| = 1$ gives the unique gain crossover frequency
+\begin{equation}
+\omega_c(\lambda) = \frac{1}{\sqrt{\lambda(\lambda + L)}}.
+\label{eq:omega_c}
+\end{equation}
+Including the ZOH sample delay ($T_s/2 = 0.5\,\text{s}$) and TPC switching-window half-delay ($W/2 = 1.0\,\text{s}$) yields total effective delay $L_{\text{tot}} = L + T_s/2 + W/2 = 21.5\,\text{s}$, from which the exact closed-form phase margin and gain margin are
+\begin{equation}
+\text{PM}(\lambda) = 90^\circ + \arctan\!\left(\frac{\omega_c L}{2}\right) - \omega_c L_{\text{tot}} \cdot \frac{180^\circ}{\pi}, \qquad \text{GM}(\lambda) = \frac{(\lambda + L/2)\omega_{180}}{\sqrt{1 + (\omega_{180} L/2)^2}},
+\label{eq:margins}
+\end{equation}
+where $\omega_{180} = 0.1123\,\text{rad/s}$ solves $\arctan(\omega L/2) - \omega L_{\text{tot}} = -\pi/2$ independently of $\lambda$. Because $\text{GM}(\lambda)$, $\text{PM}(\lambda)$, and delay margin $\Delta L = \text{PM}/\omega_c$ increase monotonically with $\lambda$, Table~\ref{tab:lambda_sweep} evaluates candidate $\lambda$ values against four design requirements (including a worst-case mismatched plant with $C_{\text{th}} = 600\,\text{J/K}$, $\beta +42\%$, and doubled dead time $L = 40\,\text{s}$):
+\begin{itemize}
+  \item \textbf{R1:} Nominal $\text{PM} \ge 60^\circ \implies \lambda \ge 15\,\text{s}$;
+  \item \textbf{R2:} Stable if dead time doubles ($\Delta L \ge L$) $\implies \lambda \ge 15\,\text{s}$;
+  \item \textbf{R3:} Stable under worst-case plant mismatch ($\beta +42\%, L = 40\,\text{s}$) $\implies \lambda > 25\,\text{s}$;
+  \item \textbf{R4:} Peak sensitivity $M_s \le 1.7$ (within {\AA}str\"om--H\"agglund $1.4\text{--}2.0$ range~\cite{astrom2006}) $\implies \lambda \ge 30\,\text{s}$.
+\end{itemize}
+Requirements R3 and R4 are binding, uniquely selecting $\lambda = 30\,\text{s} \approx 1.5 L$, which gives $\omega_c = 0.0258\,\text{rad/s}$, $\text{PM} = 72.7^\circ$, $\text{GM} = 2.99$, and $\Delta L = 49.1\,\text{s}$ (contrast with Ziegler--Nichols~\cite{ziegler1942}: $K_p = 4.0, K_i = 0.1, K_d = 40$, yielding $\text{PM} = 20.7^\circ$, $\text{GM} = 1.13$, and $M_s = 8.8$).
+
+\begin{table}[htbp]
+\centering
+\caption{Closed-form IMC stability margins across $\lambda$ ($K=3, \tau=200\,\text{s}, L=20\,\text{s}$); worst plant is $C_{\text{th}} = 600\,\text{J/K}$ ($\beta +42\%$) with $L=40\,\text{s}$}
+\label{tab:lambda_sweep}
+\begin{tabular}{@{}ccccccccc@{}}
+\toprule
+$\lambda$ ($\text{s}$) & $\omega_c$ ($\text{rad/s}$) & $\text{PM}$ & $\text{GM}$ & $\Delta L$ ($\text{s}$) & $K_p$ & $K_i$ & $K_d$ & $\text{PM}$ (worst plant) \\
+\midrule
+$10$ & $0.0577$ & $48.9^\circ$ & $1.49$ & $14.8$ & $3.50$ & $0.0167$ & $33.3$ & unstable \\
+$15$ & $0.0436$ & $59.8^\circ$ & $1.87$ & $23.9$ & $2.80$ & $0.0133$ & $26.7$ & unstable \\
+$20$ & $0.0354$ & $65.9^\circ$ & $2.24$ & $32.5$ & $2.33$ & $0.0111$ & $22.2$ & $-24.1^\circ$ \\
+$25$ & $0.0298$ & $69.9^\circ$ & $2.61$ & $40.9$ & $2.00$ & $0.0095$ & $19.0$ & $0.0^\circ$ \\
+\textbf{30} & \textbf{0.0258} & $\mathbf{72.7^\circ}$ & \textbf{2.99} & \textbf{49.1} & \textbf{1.75} & \textbf{0.0083} & \textbf{16.7} & $\mathbf{15.0^\circ}$ \\
+$35$ & $0.0228$ & $74.8^\circ$ & $3.36$ & $57.3$ & $1.56$ & $0.0074$ & $14.8$ & $25.3^\circ$ \\
+$40$ & $0.0204$ & $76.4^\circ$ & $3.73$ & $65.3$ & $1.40$ & $0.0067$ & $13.3$ & -- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Exact Zone-Scheduled PID Gains}
+
+Substituting $K = \beta\tau$ (Lemma~\ref{lem:beta_inv}) into~\eqref{eq:imc_gains} reveals how each gain scales across zones:
+\begin{equation}
+K_p = \frac{1}{\beta(\lambda + L/2)} + \frac{L}{2 K(\lambda + L/2)}, \qquad K_i = \frac{h(T_0)}{\beta C_{\text{th}}(\lambda + L/2)}, \qquad K_d = \frac{L}{2\beta(\lambda + L/2)}.
+\label{eq:zone_scaling}
+\end{equation}
+Remarkably, $K_d$ is strictly identical in every heating zone, $K_p$ varies by under $2\%$ (the second term contributes less than $6\%$), and $K_i$ increases proportionally to $h(T_0)$ to compensate growing radiative losses. With $\lambda = 30\,\text{s}$ and $L = 20\,\text{s}$, $\lambda + L/2 = 40\,\text{s}$ across all zones, giving the exact gains in Table~\ref{tab:zone_gains}:
+\begin{itemize}
+  \item \textbf{Zone 1 — Preheat ($25\text{--}150\,^\circ\text{C}$, $T_0 = 90\,^\circ\text{C}$):} $K = 4.062$, $\tau = 269.8$, $K(\lambda + L/2) = 162.5 \implies K_p = 1.722$, $K_i = 0.00615$, $K_d = 16.6$ ($T_i = 280\,\text{s}$, $T_d = 9.64\,\text{s}$, $\text{PM} = 72.0^\circ$, $\text{GM} = 2.54$).
+  \item \textbf{Zone 2 — Soak ($150\text{--}170\,^\circ\text{C}$, $T_0 = 160\,^\circ\text{C}$):} $K = 3.314$, $\tau = 220.1$, $K(\lambda + L/2) = 132.6 \implies K_p = 1.736$, $K_i = 0.00754$, $K_d = 16.6$ ($T_i = 230\,\text{s}$, $T_d = 9.57\,\text{s}$, $\text{PM} = 72.1^\circ$, $\text{GM} = 2.54$).
+  \item \textbf{Zone 3 — Reflow Ramp ($170\text{--}225\,^\circ\text{C}$, $T_0 = 200\,^\circ\text{C}$):} $K = 2.917$, $\tau = 193.7$, $K(\lambda + L/2) = 116.7 \implies K_p = 1.746$, $K_i = 0.00857$, $K_d = 16.6$ ($T_i = 204\,\text{s}$, $T_d = 9.51\,\text{s}$, $\text{PM} = 72.1^\circ$, $\text{GM} = 2.54$).
+  \item \textbf{Zone 4 — Peak Dwell ($225\,^\circ\text{C}$):} $K = 2.686$, $\tau = 178.4$, $K(\lambda + L/2) = 107.4 \implies K_p = 1.753$, $K_i = 0.00931$, $K_d = 16.6$ ($T_i = 188\,\text{s}$, $T_d = 9.47\,\text{s}$, $\text{PM} = 72.1^\circ$, $\text{GM} = 2.54$).
+  \item \textbf{Zone 5 — Cooling ($225\text{--}25\,^\circ\text{C}$):} The only admissible heating command is $O = 0\%$, so $K_p = K_i = K_d = 0$ and $\eta$ is reset. Passive loss $C_{\text{th}}\dot{T} = -Q(T)$ cools at $-0.84\,^\circ\text{C/s}$ at $225\,^\circ\text{C}$ and $-0.62\,^\circ\text{C/s}$ at $183\,^\circ\text{C}$, safely within the $6\,^\circ\text{C/s}$ IPC cool-down bound.
+\end{itemize}
+
+\begin{table}[htbp]
+\centering
+\caption{Exact IMC zone-wise PID gains ($\lambda = 30\,\text{s}$, $T_f = T_d/3$). Firmware units: multiply $K_p, K_i, K_d$ by $20$ for output in $\text{ms}$ within a $2000\,\text{ms}$ TPC window}
+\label{tab:zone_gains}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+\textbf{Zone} & $K_p$ ($\%/^\circ\text{C}$) & $K_i$ ($\%/(^\circ\text{C}\cdot\text{s})$) & $K_d$ ($\%\cdot\text{s}/^\circ\text{C}$) & $T_i$ ($\text{s}$) & $T_d$ ($\text{s}$) & $\text{PM}$ / $\text{GM}$ \\
+\midrule
+1 Preheat     & $1.722$ & $0.00615$ & $16.6$ & $280$ & $9.64$ & $72.0^\circ$ / $2.54$ \\
+2 Soak        & $1.736$ & $0.00754$ & $16.6$ & $230$ & $9.57$ & $72.1^\circ$ / $2.54$ \\
+3 Reflow ramp & $1.746$ & $0.00857$ & $16.6$ & $204$ & $9.51$ & $72.1^\circ$ / $2.54$ \\
+4 Peak dwell  & $1.753$ & $0.00931$ & $16.6$ & $188$ & $9.47$ & $72.1^\circ$ / $2.54$ \\
+5 Cooling     & $0$     & $0$       & $0$    & --    & --     & heater off ($O=0\%$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Checked at both edges of every zone, the phase margin stays tightly bounded between $70.8^\circ$ and $73.6^\circ$.
+
+\section{Closed-Loop Stability: Nyquist Delay Margins and Lyapunov Analysis}
+
+\begin{theorem}[Nyquist dead-time stability]
+\label{thm:nyquist}
+With total loop delay $L_{\text{tot}} = L + T_s/2 + W/2 = 21.5\,\text{s}$, the closed loop formed by $\mathcal{L}(s) = C(s)G(s)$ is internally stable if and only if $\text{PM}(\lambda) > 0$. For $\lambda = 30\,\text{s}$, $\omega_c = 0.0258\,\text{rad/s}$, $\text{PM} = 72.7^\circ$, and the tolerable unmodelled delay margin is $\Delta L = \text{PM}/\omega_c = 49.1\,\text{s}$.
+\end{theorem}
+
+\begin{proof}
+$\mathcal{L}(s)$ has no open-RHP poles (only a simple integrator at $s=0$). Because $|\mathcal{L}(j\omega)| = \frac{\sqrt{\omega^{-2} + L^2/4}}{\lambda + L/2}$ decreases strictly with $\omega$, the Nyquist locus crosses the unit circle once at $\omega_c$. Hence it avoids encircling $-1$ if and only if $\angle\mathcal{L}(j\omega_c) > -180^\circ$, i.e.\ $\text{PM} > 0$. Furthermore, $\mathcal{L}(s)$ is Type~1, giving velocity constant $K_v = \lim_{s\to 0} s\mathcal{L}(s) = K K_i = \frac{1}{\lambda + L/2} = 0.025\,\text{s}^{-1}$, zero steady-state error to constant set points and disturbances, and lag $e_{\text{ss}} = \dot{r}/K_v$ on ramps (motivating the feedforward term in Section~\ref{sec:feedforward}).
+\end{proof}
+
+\begin{theorem}[Lyapunov stability of inner-loop error dynamics]
+\label{thm:lyapunov}
+Consider the nominal lumped error dynamics $\dot{e} = -\alpha e - \beta O + d_0$ ($d_0 = \alpha(T_{\text{sp}} - T_{\text{amb}})$) under the PID law $O = K_p e + K_i\eta + K_d\delta$ ($\dot{\eta} = e$, $\delta = \dot{e}$ for constant $T_{\text{sp}}$) with $\beta > 0$, $\alpha \ge 0$, $K_p > 0$, $K_i > 0$, and $K_d > -1/\beta$. Defining $A = \frac{\alpha + \beta K_p}{1 + \beta K_d} > 0$, $C = \frac{\beta K_i}{1 + \beta K_d} > 0$, and shifted integral state $\tilde{\eta} = \eta - \frac{d_0}{\beta K_i}$ (derived in Appendix~A), the closed-loop equilibrium $(e,\tilde{\eta}) = (0,0)$ is globally asymptotically stable.
+\end{theorem}
+
+\begin{proof}
+Select the quadratic Lyapunov candidate
+\begin{equation}
+V(e, \tilde{\eta}) = \frac{1}{2}e^2 + \frac{1}{2}C\,\tilde{\eta}^2,
+\label{eq:lyap_cand}
+\end{equation}
+which is positive definite and radially unbounded for all $C > 0$. Differentiating along trajectories $\dot{\tilde{\eta}} = e$, $\dot{e} = -A e - C\tilde{\eta}$ cancels the $e\tilde{\eta}$ cross term identically:
+\begin{equation}
+\dot{V} = e\dot{e} + C\tilde{\eta}\dot{\tilde{\eta}} = -A e^2 \le 0.
+\label{eq:lyap_dot}
+\end{equation}
+On the invariant set $\{\dot{V}=0\} = \{e=0\}$, $\dot{e} = 0 \implies C\tilde{\eta} = 0 \implies \tilde{\eta} = 0$. By LaSalle's invariance principle~\cite{khalil2002}, $(e,\tilde{\eta}) \to (0,0)$ globally. Because~\eqref{eq:lyap_cand} depends only on parameter signs, stability holds across all thermal uncertainties, while in Cooling ($O=0$), $V_{\text{cool}} = (T - T_{\text{amb}})^2$ satisfies $\dot{V}_{\text{cool}} = -2(T - T_{\text{amb}})Q(T)/C_{\text{th}} < 0$ for all $T \ne T_{\text{amb}}$.
+\end{proof}
+
+\section{Conditional-Integration Anti-Windup and Integrator Bounds}
+
+In a real heating-only oven, the SSR saturates at $O \in [0, 100]\%$. Writing the unsaturated control command including feedforward $u_{\text{ff}}$ and derivative-on-measurement $\delta = -\dot{T}$,
+\begin{equation}
+v = u_{\text{ff}} + K_p e + K_i \eta + K_d \delta, \qquad O = \text{sat}_{[0,100]}(v),
+\label{eq:aw_law}
+\end{equation}
+the controller gates the integrator via conditional integration:
+\begin{equation}
+\dot{\eta} = \sigma(e, v)\,e, \qquad
+\sigma(e, v) =
+\begin{cases}
+0, & \text{if } (v \ge 100 \text{ and } e > 0) \text{ or } (v \le 0 \text{ and } e < 0), \\
+1, & \text{otherwise.}
+\end{cases}
+\label{eq:cond_int}
+\end{equation}
+
+Let $D = K_d \sup_t |\dot{T}(t)| \le K_d \max\!\big(\beta\cdot 100,\, Q(T_{\max})/C_{\text{th}}\big)$ bound the derivative kick-suppression magnitude.
+
+\begin{theorem}[Formal integrator bound]
+\label{thm:int_bound}
+If $K_i > 0$, $u_{\text{ff}} \in [0, 100]$, and $\eta(0) = 0$, then for all $t \ge 0$,
+\begin{equation}
+-(100 + D) \le K_i \eta(t) \le 100 + D.
+\label{eq:int_bound}
+\end{equation}
+Without feedforward ($u_{\text{ff}} = 0$), the lower bound tightens to $-D$.
+\end{theorem}
+
+\begin{proof}
+The full proof by contradiction is provided in Appendix~A. Briefly, $\eta$ can increase only when $\sigma = 1$ and $e > 0$, which requires $v < 100$, i.e.\ $K_i\eta < 100 - u_{\text{ff}} - K_p e - K_d\delta < 100 + D$; the symmetric argument at $v > 0$ establishes the lower bound.
+\end{proof}
+
+\begin{corollary}[Bounded unwinding time]
+\label{cor:unwind}
+When the error reverses sign, the excess stored integral charge is at most $100 + D - O_0$ and discharges at rate $K_i|e|$, giving unwinding time
+\begin{equation}
+t_{\text{unwind}} \le \frac{100 + D - O_0}{K_i |e|},
+\label{eq:t_unwind}
+\end{equation}
+completely independent of how long the actuator remained saturated.
+\end{corollary}
+
+For our design, $D = 16.6 \times 1.5 \approx 25\%$, so $K_i\eta \le 125\%$ at all times. Unlike the simplified fixed-derivative bound $0 \le \eta \le O_{\max}/K_i$ used in standalone tracking checks (for $K_d = 0, u_{\text{ff}} = 0$), Theorem~\ref{thm:int_bound} holds generally for arbitrary derivative action and feedforward. In the FLUXION firmware (\texttt{ZonePID.cpp} and \texttt{Reflow\_Controller.ino}),~\eqref{eq:cond_int} is reinforced by three protective layers: integration separation ($K_i = 0$ during large-error ramp-up or overshoot braking), conditional integration clamping on candidate saturation, and a hard ceiling $|\eta| \le O_{\max}/K_i$.
+
+\section{Feedforward Compensation and Bumpless Zone Switching}
+\label{sec:feedforward}
+
+\subsection{Dead-Time-Compensated Feedforward and Feasibility}
+
+Because a Type-1 feedback loop lags a $0.6\,^\circ\text{C/s}$ ramp by $e_{\text{ss}} = \dot{r}/K_v = 24\,^\circ\text{C}$, the controller augments feedback with nominal feedforward one dead time $L$ ahead of the target trajectory $r(t)$:
+\begin{equation}
+u_{\text{ff}}(t) = \frac{100}{P_{\max}}\left[Q\big(r(t+L)\big) + C_{\text{th}}\dot{r}(t+L)\right].
+\label{eq:ff_law}
+\end{equation}
+
+\begin{theorem}[Exact tracking on nominal plant]
+\label{thm:ff_track}
+If the oven obeys~\eqref{eq:fopdt_nonlinear} and $0 \le u_{\text{ff}}(t) \le 100$ for all $t$, then the tracking deviation $x = T - r$ satisfies $|x(t)| \le |x(0)| e^{-h_c t / C_{\text{th}}} \to 0$.
+\end{theorem}
+\begin{proof}
+Substituting $u_{\text{ff}}$ yields $C_{\text{th}}\dot{x} = -[Q(T) - Q(r)] = -h(\xi)x$ by the mean value theorem with $h(\xi) \ge h_c > 0$, so $\frac{d}{dt}(x^2) \le -\frac{2h_c}{C_{\text{th}}} x^2$.
+\end{proof}
+
+A target profile $r(t)$ is feasible ($0 \le u_{\text{ff}} \le 100$) if and only if $-Q(r)/C_{\text{th}} \le \dot{r}(t) \le (P_{\max} - Q(r))/C_{\text{th}}$. The design profile ($1.0\,^\circ\text{C/s}$ to $100\,^\circ\text{C}$, $0.71\,^\circ\text{C/s}$ to $150\,^\circ\text{C}$, $0.22\,^\circ\text{C/s}$ soak to $170\,^\circ\text{C}$, $0.60\,^\circ\text{C/s}$ to $225\,^\circ\text{C}$, hold $10\,\text{s}$) satisfies this bound in every segment (compare $\dot{T}_{\max}$ in Table~\ref{tab:local_plants}).
+
+\subsection{Bumpless Zone Switching}
+
+Resetting $\eta = 0$ at every waypoint transition discards the steady holding duty $O_0 = 15\text{--}56\%$ accumulated by the integrator, causing a momentary drop in oven power and temperature sag. Instead, when switching between active heating zones (Zones~1--4), bumpless switching maintains continuous controller output $v$:
+
+\begin{theorem}[Bumpless integral state transfer]
+\label{thm:bumpless}
+At a transition between two active zones with gains $(K_{p,\text{old}}, K_{i,\text{old}}, K_{d,\text{old}})$ and $(K_{p,\text{new}}, K_{i,\text{new}}, K_{d,\text{new}})$, setting
+\begin{equation}
+\eta_{\text{new}} = \frac{K_{i,\text{old}}}{K_{i,\text{new}}}\,\eta_{\text{old}} + \frac{(K_{p,\text{old}} - K_{p,\text{new}})\,e + (K_{d,\text{old}} - K_{d,\text{new}})\,\delta}{K_{i,\text{new}}}
+\label{eq:bumpless}
+\end{equation}
+keeps $v = u_{\text{ff}} + K_p e + K_i\eta + K_d\delta$ continuous across the switch.
+\end{theorem}
+\begin{proof}
+Equating $v_{\text{old}} = v_{\text{new}}$ at the switching instant and solving for $\eta_{\text{new}}$ yields~\eqref{eq:bumpless} directly.
+\end{proof}
+
+Because $K_d = 16.6$ is identical across all heating zones and $K_p$ varies by less than $0.014$,~\eqref{eq:bumpless} reduces accurately to $K_{i,\text{new}}\eta_{\text{new}} = K_{i,\text{old}}\eta_{\text{old}}$: the stored steady holding duty is transferred seamlessly across Zones~1--4, while $\eta$ is reset to zero only upon entering Zone~5 (Cooling) or FAULT.
+
+\section{Deterministic Recipe Generation and FastAPI Profile Pipeline}
+
+To support board-specific reflow scheduling in software (\texttt{FLUXION/backend/main.py} and \texttt{profile\_engine/}) without black-box machine-learning dependencies, the midsem proposal for an ML regression layer was replaced by a deterministic computer-vision and physics pipeline:
+\begin{enumerate}
+  \item \emph{Deterministic Geometry Analysis (\texttt{vision/detector.py}):} Classical OpenCV Canny edge detection and morphological contour extraction quantify PCB component coverage without neural weights.
+  \item \emph{Thermal Time-Constant Sizing (\texttt{thermal/heat\_transfer.py}):} Board area, thickness, copper factor, and component density determine effective PCB lag $\tau_{\text{pcb}}$.
+  \item \emph{Closed-Loop Validation (\texttt{profile\_engine/optimizer.py}):} Candidate five-stage profiles are simulated under the exact Zone-Scheduled Anti-Windup PID loop, checked against Table~\ref{tab:reflow_limits} tolerances, and transmitted to the ESP32 via \texttt{PROFILE,PYTHON\_PCB,\dots}.
+\end{enumerate}

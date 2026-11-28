@@ -1,0 +1,54 @@
+\chapter{Literature Review}
+
+\section{Low-Cost Reflow Oven for SMT Assembly}
+
+Pambudi \emph{et al.}~\cite{pambudi2017} convert a 1500\,W toaster oven into an SMT reflow oven using a microcontroller-based PID controller. A PC interface sends commands over a serial link to an STM32 Nucleo board, which drives a solid-state relay through PWM. Temperature is measured by a K-type thermocouple read through a MAX6675 SPI converter. This architecture closely matches the hardware topology adopted in the FLUXION system.
+
+In~\cite{pambudi2017}, the PID gains were obtained by the Ziegler--Nichols open-loop process-reaction-curve method~\cite{ziegler1942}: a step input is applied, and the sigmoid response is characterised by a dead time $L$ and a time constant $\tau$. The heater is driven by time-proportional control (TPC), in which the controller output $O \in [0,100]\%$ sets the ON-time $t_{\text{on}}$ of the SSR within a fixed switching window $W$ (or $t_{\text{cycle}}$):
+\begin{equation}
+t_{\text{on}} = \frac{W \cdot O}{100}.
+\label{eq:tpc_lit}
+\end{equation}
+In experiments on 15 SOIC-8 ICs with lead-free paste, 80\% were soldered successfully, with failures attributed to manual placement. The authors highlight two limitations: difficulty tracking all lead-free profile limits with fixed gains, and manual door opening during cool-down. These findings motivate both zone-scheduled tuning and active cooling considerations.
+
+\section{PID-Based Multi-Mode Oven Heating Control}
+
+Yu \emph{et al.}~\cite{yu2023} demonstrate that a single fixed-gain PID cannot control a thermal oven accurately across a wide operating range because thermal lag, radiative heat loss, and effective gain vary strongly with temperature. They propose a segmented, gain-scheduled controller with distinct operating modes: a high-gain region for large initial errors, a full PID region near set point, and a braking/compensation region for overshoot events. Crucially, they restrict integral accumulation when error exceeds a threshold (integration separation) to suppress integral wind-up. Their experimental tests show $\pm 1\,^\circ\text{C}$ settling accuracy across varied initial chamber temperatures and strong disturbance rejection, validating the use of zone-scheduled control with conditional integration.
+
+\section{Lyapunov-Based PID Controller}
+
+Kamarudin \emph{et al.}~\cite{kamarudin2025} derive PID stability conditions directly from a quadratic Lyapunov candidate $V = \frac{1}{2}e^2 + \frac{1}{2}\eta^2$ for a slow, overdamped fluid-level plant. Requiring $\dot{V} \le 0$ yielded a 33.63\% faster settling time and 45.14\% lower overshoot than Ziegler--Nichols gains. In Chapter~4, this methodology is adapted to the actual oven energy balance (including finite heater gain $\beta$ and heat-loss coefficient $\alpha$) using a weighted Lyapunov candidate $V = \frac{1}{2}e^2 + \frac{1}{2}C\tilde{\eta}^2$ to cancel the cross term exactly, and is further combined with Nyquist delay-margin analysis for dead-time robustness.
+
+\section{IPC-7801A Reflow Oven Process Control Standard}
+
+Although IPC-7801A~\cite{ipc7801a} targets industrial conveyorised ovens, its process-control framework applies directly to a benchtop batch unit. It formalises the distinction between the \emph{oven profile}, \emph{ramp rate}, \emph{recipe}, and \emph{verification test vehicle}, and mandates documented corrective-action limits on thermocouple faults and over-temperature conditions as well as repeatable multi-run verification. Accordingly, the ESP32 firmware implements MAX31855 hardware fault-bit decoding, rate-of-rise glitch rejection, hard temperature ceilings, and structured telemetry export.
+
+\section{Internal Model Control and Process Model Reduction}
+
+Classical Ziegler--Nichols reaction-curve tuning often produces aggressive gains with poor phase margin and high sensitivity ($M_s \gg 2$) when applied to thermal systems with moderate dead time~\cite{astrom2006}. Rivera, Morari, and Skogestad~\cite{rivera1986} introduced Internal Model Control (IMC) as an analytical framework that parameterises a PID controller through a single closed-loop time constant $\lambda$, allowing phase margin, gain margin, and peak sensitivity $M_s$ to be traded explicitly against response speed. Skogestad's SIMC half-rule~\cite{skogestad2003} further shows how multi-lag thermal networks—comprising heating element, chamber air, PCB mass, and sensor probe lags—can be systematically reduced to a first-order-plus-dead-time (FOPDT) tuning model without losing stability guarantees. In this work, Skogestad's half-rule and IMC tuning are combined with operating-point linearisation and conditional-integration anti-windup to eliminate the brittleness of empirical PID tuning.
+
+\section{Summary and Design Decisions}
+
+Table~\ref{tab:lit_decisions} summarises the design choices adopted across the reviewed literature and integrated into the final FLUXION architecture.
+
+\begin{table}[htbp]
+\centering
+\caption{Design decisions adopted from the reviewed literature}
+\label{tab:lit_decisions}
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Design element} & \textbf{Adopted approach} & \textbf{Source} \\
+\midrule
+Thermal chamber       & Retrofit commercial 20\,L, 1280\,W electric oven & \cite{pambudi2017} \\
+Temperature sensor    & Exposed Type-K thermocouple above PCB tray & \cite{pambudi2017,ipc7801a} \\
+Signal conditioning   & MAX31855 SPI converter with fault-bit diagnostics & \cite{pambudi2017,ipc7801a} \\
+Actuation             & Zero-cross SSR with $2\,\text{s}$ 50\,Hz-aligned TPC window & \cite{pambudi2017} \\
+Plant modelling       & Four-node thermal network reduced via half-rule to FOPDT & \cite{skogestad2003} \\
+Controller tuning     & Analytical IMC PID scheduled across five thermal zones & \cite{yu2023,rivera1986,astrom2006} \\
+Anti-windup           & Gated conditional integration with formal bound ($K_i\eta \le 125\%$) & \cite{yu2023,astrom2006} \\
+Zone transitions      & Bumpless integral transfer preserving holding duty & \cite{yu2023,astrom2006} \\
+Stability guarantees  & Nyquist phase/delay margins ($\lambda=30\,\text{s}$) + Lyapunov proof & \cite{kamarudin2025,khalil2002} \\
+Fault \& safety logic & Latched FAULT state on TC open/short or over-temperature & \cite{ipc7801a} \\
+\bottomrule
+\end{tabular}
+\end{table}

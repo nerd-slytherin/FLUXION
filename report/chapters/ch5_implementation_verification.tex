@@ -1,0 +1,192 @@
+\chapter{System Configuration, Implementation, and Verification}
+
+\section{Overall System Architecture}
+
+The FLUXION system separates high-voltage mains switching from low-voltage sensing, control, and supervisory monitoring. The power stage switches $230\,\text{V AC}$ mains energy through an optically isolated zero-cross SSR to the $1280\,\text{W}$ heating element, while the ESP32 DevKit V1 executes the $1\,\text{Hz}$ discrete-time Zone-Scheduled Anti-Windup PID control loop using MAX31855 thermocouple measurements. Users interact either locally through a $16\times 2$ I2C LCD and three push buttons or remotely through the Web Serial browser dashboards (\texttt{FLUXION.html} and \texttt{dashboard.html}) and optional FastAPI thermal backend. Fig.~\ref{fig:ctrl_loop} illustrates the closed-loop control structure including feedforward and conditional-integration anti-windup, and Fig.~\ref{fig:hw_blocks} shows the hardware interfaces.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+  block/.style={draw, rectangle, minimum height=9mm, minimum width=24mm, align=center, font=\small},
+  sum/.style={draw, circle, inner sep=1.5pt, minimum size=6mm, font=\small},
+  >=Latex
+]
+  \node (ref) {$T_{\text{sp}}$};
+  \node[sum, right=8mm of ref] (sum1) {};
+  \node[block, right=10mm of sum1] (pid) {Zone-PID\\+ Anti-Windup};
+  \node[block, above=7mm of pid] (sched) {Zone \& Gain\\Scheduler};
+  \node[block, right=10mm of pid] (tpc) {TPC +\\SSR ($W=2\text{s}$)};
+  \node[block, right=10mm of tpc] (oven) {Oven Plant\\$\frac{K e^{-L s}}{\tau s + 1}$};
+  \node[right=8mm of oven] (out) {$T$};
+  \node[above=6mm of oven] (tamb) {$T_{\text{amb}}$};
+  \node[block, below=9mm of tpc] (tc) {Type-K TC +\\MAX31855};
+
+  \draw[->] (ref) -- (sum1) node[pos=0.35,above]{\tiny $+$};
+  \draw[->] (sum1) -- node[above]{\small $e$} (pid);
+  \draw[->] (pid) -- node[above]{\small $O$} (tpc);
+  \draw[->] (tpc) -- (oven);
+  \draw[->] (oven) -- (out);
+  \draw[->] (tamb) -- (oven);
+  \draw[->] (sched) -- (pid);
+  \draw[->] (ref |- sched) -- (sched);
+  \draw[->] ($(oven.east)+(4mm,0)$) |- (tc.east);
+  \draw[->] (tc.west) -| node[pos=0.92,right]{\tiny $-$} (sum1.south);
+\end{tikzpicture}
+\caption{Closed-loop control structure with zone scheduling, anti-windup, and TPC actuation.}
+\label{fig:ctrl_loop}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+  blk/.style={draw, rectangle, minimum height=9mm, minimum width=28mm, align=center, font=\small},
+  >=Latex
+]
+  \node[blk] (esp) {ESP32 DevKit V1\\(Zone-PID + State Machine)};
+  \node[blk, above=9mm of esp] (ui) {FLUXION Dashboard\\(WebSerial + FastAPI)};
+  \node[blk, left=10mm of esp] (lcd) {$16\times 2$ I2C LCD\\+ 3 Push Buttons};
+  \node[blk, right=10mm of esp] (ssr) {Zero-Cross SSR\\(GPIO 4)};
+  \node[blk, right=10mm of ssr] (htr) {Oven Heater\\$1280\,\text{W}, 230\,\text{V AC}$};
+  \node[blk, below=9mm of esp] (max) {MAX31855\\SPI Module};
+  \node[blk, below=9mm of htr] (tc) {Type-K\\Thermocouple};
+
+  \draw[<->] (ui) -- node[right]{\tiny $115200$ baud} (esp);
+  \draw[<->] (lcd) -- node[above]{\tiny I2C/GPIO} (esp);
+  \draw[->] (esp) -- node[above]{\tiny TPC} (ssr);
+  \draw[->] (ssr) -- (htr);
+  \draw[<->] (tc) -- (max);
+  \draw[->] (max) -- node[right]{\tiny VSPI} (esp);
+\end{tikzpicture}
+\caption{Hardware block diagram of the smart reflow oven system.}
+\label{fig:hw_blocks}
+\end{figure}
+
+\section{Hardware Components, Pin Mapping, and Software Stack}
+
+Table~\ref{tab:components} lists the complete hardware bill of materials and GPIO assignments defined in \texttt{firmware/reflow\_oven/Config.h}. The software stack comprises:
+\begin{itemize}
+  \item \textbf{Embedded Firmware (\texttt{firmware/reflow\_oven/} and \texttt{firmware/Reflow\_Controller.ino}):} Modular C++ implementation compiled via PlatformIO or Arduino IDE, implementing \texttt{ZonePIDController}, \texttt{StepTestIdentifier}, $12\,\text{s}$ hardware watchdog timer, MAX31855 fault detection, and 50\,Hz half-cycle TPC.
+  \item \textbf{Web Serial Dashboards (\texttt{FLUXION.html} and \texttt{dashboard.html}):} Real-time Chart.js thermal \& duty plotting, Anti-Windup status banner ($\eta$, $O_{\text{raw}}$, $O_{\text{clamped}}$), Lyapunov margin verification, offline browser simulation mode, and full CSV telemetry export.
+  \item \textbf{FastAPI Deterministic Thermal Backend (\texttt{backend/main.py}):} Exposes \texttt{/}, \texttt{/health}, and \texttt{/analyze-pcb} using classical OpenCV contour geometry (\texttt{vision/detector.py}) and closed-loop Zone-PID simulation (\texttt{thermal/simulation.py}).
+\end{itemize}
+
+\begin{table}[htbp]
+\centering
+\caption{Hardware components and ESP32 pin mapping}
+\label{tab:components}
+\begin{tabular}{@{}clll@{}}
+\toprule
+\textbf{S.\ No.} & \textbf{Component} & \textbf{Interface / Pin} & \textbf{Role} \\
+\midrule
+1 & ESP32 DevKit V1 & Main MCU & $1\,\text{Hz}$ Zone-PID, TPC, state machine, serial telemetry \\
+2 & Type-K thermocouple & Exposed bead & Chamber temperature measurement \\
+3 & MAX31855 SPI module & VSPI (CLK 18, CS 5, DO 19) & Cold-junction compensation \& fault bits \\
+4 & Solid-State Relay (SSR) & GPIO 4 (active HIGH) & Zero-cross mains switching ($W=2000\,\text{ms}$) \\
+5 & Heating element & $230\,\text{V AC}$, $1280\,\text{W}$ & Radiative/convective heat source ($R=41.3\,\Omega$) \\
+6 & $16\times 2$ I2C LCD & SDA 21, SCL 22 (\texttt{0x27}) & Local phase, set point, temp, and AW status \\
+7 & Push buttons (3) & GPIO 26, 27, 14 & Debounced START / ABORT / MODE selection \\
+8 & Cooling fan (optional) & GPIO 25 (25\,kHz LEDC PWM) & Controlled post-reflow cooldown assist \\
+9 & Repurposed toaster oven & Pigeon 20\,L OTG & Insulated thermal reflow chamber \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{SSR Rating and Mains Safety}
+
+At full heating load ($O = 100\%$), the rated steady AC current is $I = P_{\max}/V = 1280/230 \approx 5.57\,\text{A}$. To accommodate resistive heater cold-inrush current and elevated ambient temperatures near the enclosure, a zero-cross AC SSR rated for at least $25\text{--}40\,\text{A}$ mounted on an aluminium heatsink with thermal interface compound is specified. Within each $W = 2000\,\text{ms}$ TPC cycle ($200$ half-cycles at $50\,\text{Hz}$), \texttt{computeTpcOnTimeMs()} quantises $t_{\text{on}}$ to integer multiples of $10\,\text{ms}$ so that SSR switching coincides strictly with mains zero crossings, minimising conducted EMI. All mains conductors must remain physically segregated from low-voltage SPI/I2C wiring and protected by an inline mains fuse and mechanical cavity thermal cutoff.
+
+\section{Firmware State Machine and Anti-Windup Implementation}
+
+The firmware cycles through the state machine of Fig.~\ref{fig:state_machine}. On any MAX31855 fault (\texttt{TC\_OPEN}, \texttt{SHORT\_GND}, \texttt{SHORT\_VCC}), consecutive rate-glitch exceedance ($N_{\text{glitch}} = 3$), or over-temperature event, execution latches immediately into \texttt{FAULT}, forcing $O = 0\%$ and \texttt{SSR\_PIN = LOW} in compliance with IPC-7801A~\cite{ipc7801a}.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+  st/.style={draw, rectangle, rounded corners=3pt, minimum height=8mm, minimum width=22mm, align=center, font=\small},
+  >=Latex
+]
+  \node[st] (idle) {IDLE};
+  \node[st, right=7mm of idle] (pre) {PREHEAT};
+  \node[st, right=7mm of pre] (soak) {SOAK};
+  \node[st, right=7mm of soak] (ref) {REFLOW\\/ DWELL};
+  \node[st, right=7mm of ref] (cool) {COOL-DOWN};
+  \node[st, below=11mm of soak] (flt) {FAULT\\heater off};
+
+  \draw[->] (idle) -- (pre);
+  \draw[->] (pre) -- (soak);
+  \draw[->] (soak) -- (ref);
+  \draw[->] (ref) -- (cool);
+  \draw[->, dashed] (pre) -- (flt);
+  \draw[->, dashed] (soak) -- (flt);
+  \draw[->, dashed] (ref) -- (flt);
+  \draw[->, dashed] (cool) -- (flt) node[pos=0.65,right,font=\tiny,align=left]{Thermocouple open\\or over-temperature};
+\end{tikzpicture}
+\caption{Firmware state machine for the reflow cycle with latched FAULT protection.}
+\label{fig:state_machine}
+\end{figure}
+
+Listing~\ref{lst:antiwindup} presents the conditional-integration anti-windup and bumpless zone-transfer algorithm implemented across the FLUXION control modules (\texttt{ZonePID.cpp}, \texttt{thermal/zone\_pid.py}, and \texttt{Reflow\_Controller.ino}).
+
+\begin{lstlisting}[language=C++,style=fluxioncode,caption={Conditional-integration anti-windup, bumpless transfer, and 50\,Hz TPC update},label={lst:antiwindup}]
+// 1. Measurement derivative (eliminates setpoint kick)
+double e_k = T_sp - T_k;
+double delta_k = -(T_k - lastTempC_) / dt_s;
+
+// 2. Bumpless integral state transfer across active heating zones (Theorem 6)
+if (zoneChanged && nextZone != ZONE_COOLING && nextZone != ZONE_FAULT && Ki_new > 0.0) {
+  eta_ = (Ki_old / Ki_new) * eta_
+       + ((Kp_old - Kp_new) * e_k + (Kd_old - Kd_new) * delta_k) / Ki_new;
+} else if (nextZone == ZONE_COOLING || nextZone == ZONE_FAULT) {
+  eta_ = 0.0; // Heater OFF: reset integral in passive cooling / fault
+}
+
+// 3. Conditional integration anti-windup gating (Eq. 31 & Theorem 4)
+double etaCand = eta_ + (e_k * dt_s);
+double vCand   = u_ff + (Kp * e_k) + (Ki * etaCand) + (Kd * delta_k);
+bool upperSat  = (vCand >= 100.0) && (e_k > 0.0);
+bool lowerSat  = (vCand <= 0.0)   && (e_k < 0.0);
+if (!(upperSat || lowerSat)) {
+  eta_ = etaCand; // Integrate only when output moves out of saturation
+}
+double O_clamped = clampDouble(u_ff + Kp * e_k + Ki * eta_ + Kd * delta_k, 0.0, 100.0);
+unsigned long t_on_ms = computeTpcOnTimeMs(O_clamped, 2000UL, 10UL); // 10ms half-cycle
+\end{lstlisting}
+
+\section{Simulation Verification and Post-Step-Test Commissioning Protocol}
+
+\subsection{Analytical and Closed-Loop Simulation Verification}
+
+Because physical step-test measurements from the modified hardware enclosure were not yet recorded in this phase, all controller claims were validated rigorously against the nominal lumped plant using \texttt{tests/verify\_control.py} and \texttt{compare\_thermal\_models.py}. Table~\ref{tab:sim_results} summarises the verified benchmarks (at $T_s = 1\,\text{s}$ sample frequency, $W = 2000\,\text{ms}$ TPC window).
+
+\begin{table}[htbp]
+\centering
+\caption{Simulation and verification benchmark results (\texttt{tests/verify\_control.py} and \texttt{thermal/compare\_models.py})}
+\label{tab:sim_results}
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{Verification Check} & \textbf{Observed Result} \\
+\midrule
+Lyapunov \& Overdamped Check & Theorem~1 ($A > 0, C > 0$) and $A^2 \ge 4C$ passed across all modes \& zones \\
+TPC Half-Cycle Alignment      & $t_{\text{on}}$ strictly aligned to $10\,\text{ms}$ mains half-cycles ($0\text{--}2000\,\text{ms}$) \\
+SAC305 Naive vs.\ Anti-Windup & Naive PID peak $257.95\,^\circ\text{C}$ ($\max|\eta| = 4026.1$); FLUXION AW peak $241.00\,^\circ\text{C}$ ($\max|\eta| = 250.5$, $\sim 16\times$ reduction) \\
+Sn63Pb37 Profile Tracking     & Peak $216.02\,^\circ\text{C}$, $\max|\eta| = 196.1$, zero Lyapunov violations \\
+Conditional Saturation Lock   & Under $e_k = 12\,^\circ\text{C}$ saturation, $\eta$ remained locked at $0.0$ \\
+Step-Test Plant Recovery      & Synthetic 50\% step recovered $\alpha = 0.00726\,\text{s}^{-1}$, $\beta = 0.02253\,^\circ\text{C}/(\text{s}\cdot\%)$ ($<2\%$ error vs.\ nominal) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Post-Step-Test Gain Recomputation Protocol}
+
+Upon completing the physical retrofit, the nominal parameters of Table~\ref{tab:assumptions_detail} are replaced using the following five-step hardware commissioning procedure (implemented via the ESP32 \texttt{steptest:50:180} command and \texttt{thermal/calibration.py}):
+\begin{enumerate}
+  \item Apply a constant duty step $\Delta O$ ($40\text{--}50\%$) from ambient and record chamber temperature $T[k]$ every $1\,\text{s}$ until the rate of rise drops below $0.02\,^\circ\text{C/s}$.
+  \item Extract the steady-state rise $\Delta\theta_{\text{ss}}$ along with times $t_{28}$ and $t_{63}$ at $28.3\%$ and $63.2\%$ of $\Delta\theta_{\text{ss}}$, and compute:
+  \begin{equation}
+  K = \frac{\Delta\theta_{\text{ss}}}{\Delta O}, \qquad \tau = 1.5\,(t_{63} - t_{28}), \qquad L = t_{63} - \tau, \qquad C_{\text{th}} = \frac{P_{\max}\Delta O / 100}{\text{initial slope}}.
+  \label{eq:step_recompute}
+  \end{equation}
+  \item Hold steady at $100, 150, 200,$ and $225\,^\circ\text{C}$, average the steady duty $O$, and evaluate $Q(T) = P_{\max}O/100$ to obtain local slope $h(T_0)$ for Zones~1--4.
+  \item Set $\lambda = \max(1.5 L,\, 20\,\text{s})$ and recompute $(K_p, K_i, K_d)$ for each zone directly from~\eqref{eq:imc_gains}.
+  \item Accept the recomputed gains only if~\eqref{eq:margins} confirms $\text{PM} \ge 60^\circ$ and $\Delta L \ge L$ across all zones.
+\end{enumerate}

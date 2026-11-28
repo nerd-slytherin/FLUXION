@@ -1,0 +1,132 @@
+% =============================================================================
+% FRONT MATTER: Title Page, Undertaking/Declaration, Certificate,
+%               Acknowledgement, Abstract
+% =============================================================================
+
+% ─── Title Page (Page i) ──────────────────────────────────────────────────────
+\begin{titlepage}
+\thispagestyle{fancy}
+\centering
+\vspace*{4mm}
+
+\includegraphics[width=28mm]{assets/mnnit_logo.png}
+
+\vspace{6mm}
+{\large\bfseries PROJECT REPORT}
+
+\vspace{5mm}
+{\Large\bfseries DESIGN AND DEVELOPMENT OF AN ESP32-BASED\\[4pt]
+SMART REFLOW OVEN FOR SMT ASSEMBLY}
+
+\vspace{5mm}
+{\normalsize\bfseries Zone-Scheduled Anti-Windup PID Control with IMC Tuning and Lyapunov Stability Analysis}
+
+\vspace{7mm}
+{\normalsize\bfseries BACHELOR OF TECHNOLOGY\\[4pt]
+ELECTRICAL ENGINEERING}
+
+\vspace{7mm}
+{\normalsize\bfseries Submitted by}
+
+\vspace{4mm}
+\begin{tabular}{@{}p{6.2cm}p{5.5cm}@{}}
+\textbf{Pandey Tanay Balkrishna} & Reg.\ No.: \underline{20235054} \\[6pt]
+\textbf{Vipul Tiwari}             & Reg.\ No.: \underline{20235096}
+\end{tabular}
+
+\vspace{8mm}
+{\normalsize\bfseries Under the guidance of}
+
+\vspace{3mm}
+Dr.\ Richa Negi\\
+Professor at MNNIT Allahabad
+
+\vspace{10mm}
+\begin{tabular}{@{}p{7.5cm}p{5.0cm}@{}}
+Supervisor's Signature: \hrulefill & Date: \hrulefill
+\end{tabular}
+
+\vfill
+{\normalsize\bfseries Department of Electrical Engineering\\[4pt]
+Motilal Nehru National Institute of Technology Allahabad}
+
+\vspace{3mm}
+Academic Session: 2026--27
+\end{titlepage}
+
+% ─── Undertaking / Declaration (Page ii) ──────────────────────────────────────
+\clearpage
+\phantomsection
+\addcontentsline{toc}{chapter}{Undertaking / Declaration}
+\begin{center}
+  {\large\bfseries UNDERTAKING / DECLARATION}
+\end{center}
+\vspace{4mm}
+
+We hereby declare that the project report entitled \textbf{``Design and Development of an ESP32-Based Smart Reflow Oven for SMT Assembly''} is a record of the project work carried out by us under the guidance of the project supervisor. The material presented in this report is based on our own modelling, controller synthesis, firmware implementation, simulation analysis, and on the literature and standards cited in the reference list.
+
+We further declare that all sources used from books, research papers, standards and technical documentation have been acknowledged through in-text citations and the reference list. Analytical and simulation results are clearly distinguished from physical hardware commissioning tests, which follow the documented step-test identification procedure.
+
+\vspace{12mm}
+\textbf{Student signatures:}
+
+\vspace{16mm}
+\begin{tabular}{@{}p{6.5cm}p{0.8cm}p{6.5cm}@{}}
+\hrulefill & & \hrulefill \\
+Pandey Tanay Balkrishna (20235054) & & Vipul Tiwari (20235096)
+\end{tabular}
+
+\vspace{10mm}
+Date: \underline{\hspace{3.5cm}}
+
+% ─── Certificate (Page iii) ───────────────────────────────────────────────────
+\clearpage
+\phantomsection
+\addcontentsline{toc}{chapter}{Certificate}
+\begin{center}
+  {\large\bfseries CERTIFICATE}
+\end{center}
+\vspace{4mm}
+
+This is to certify that the final project report entitled \textbf{``Design and Development of an ESP32-Based Smart Reflow Oven for SMT Assembly''} has been prepared by Pandey Tanay Balkrishna (Reg.\ No.\ 20235054) and Vipul Tiwari (Reg.\ No.\ 20235096), students of B.Tech.\ Electrical Engineering, under my supervision. To the best of my knowledge, the work presented here is suitable for submission as a final B.Tech.\ Major Project report, subject to the institute's rules and the supervisor's final review.
+
+\vspace{10mm}
+\textbf{Project Supervisor:} Dr.\ Richa Negi\\[4pt]
+\textbf{Designation:} Professor, Department of Electrical Engineering\\[4pt]
+Motilal Nehru National Institute of Technology Allahabad
+
+\vspace{14mm}
+\begin{tabular}{@{}p{7.2cm}p{0.8cm}p{5.5cm}@{}}
+Signature: \hrulefill & & Date: \hrulefill
+\end{tabular}
+
+% ─── Acknowledgement (Page iv) ───────────────────────────────────────────────
+\clearpage
+\phantomsection
+\addcontentsline{toc}{chapter}{Acknowledgement}
+\begin{center}
+  {\large\bfseries ACKNOWLEDGEMENT}
+\end{center}
+\vspace{4mm}
+
+We express our sincere gratitude to our project supervisor, Dr.\ Richa Negi, for her continuous guidance, critical feedback and encouragement throughout this project, and in particular for insisting on rigorous mathematical modelling, analytical controller synthesis, anti-windup boundedness proofs, and closed-loop stability verification alongside the embedded implementation. We also thank the Department of Electrical Engineering, MNNIT Allahabad, for providing the academic environment and laboratory infrastructure needed to carry out this work.
+
+We acknowledge the authors of the control theory papers, solder-process standards, and technical references cited in this report, whose contributions informed our design decisions. Finally, we thank our peers and everyone who offered valuable suggestions during mathematical verification, firmware development, and simulation testing.
+
+% ─── Abstract (Page v) ────────────────────────────────────────────────────────
+\clearpage
+\phantomsection
+\addcontentsline{toc}{chapter}{Abstract}
+\begin{center}
+  {\large\bfseries ABSTRACT}
+\end{center}
+\vspace{4mm}
+
+Reflow soldering attaches surface-mount components to printed circuit boards by heating the assembly along a prescribed time--temperature profile. While industrial conveyorised reflow ovens offer high repeatability, their cost places them out of reach for academic laboratories, small workshops and prototyping teams. This project designs and implements a low-cost, closed-loop smart reflow oven (\textbf{FLUXION}) by retrofitting a commercial 20\,L, 1280\,W, 230\,V AC electric oven ($R = 41.3\,\Omega$) with a Type-K thermocouple interfaced through a MAX31855 SPI converter, an ESP32 DevKit V1 microcontroller, and a zero-cross solid-state relay (SSR) driven via mains-synchronised Time-Proportional Control (TPC) over a $W = 2\,\text{s}$ window ($T_s = 1\,\text{s}$ sample period).
+
+The thermal chamber is modelled from first-principles energy balances as a four-node network (heating element, chamber air/walls, PCB load, and thermocouple probe) with convective ($h_c = 2.13\,\text{W/K}$) and radiative ($\varepsilon\sigma A = 5.33\times 10^{-9}\,\text{W/K}^4$) losses, reduced via Skogestad's half-rule to a first-order-plus-dead-time (FOPDT) tuning model ($C_{\text{th}} = 850\,\text{J/K}$, $L = 20\,\text{s}$, total loop delay $L_{\text{tot}} = 21.5\,\text{s}$, and operating-point-invariant high-frequency gain $\beta = K/\tau = P_{\max}/(100\,C_{\text{th}}) = 0.01506\,^\circ\text{C}/(\text{s}\cdot\%)$). Linearising the plant across four heating zones yields analytical Internal Model Control (IMC) PID gains for $\lambda = 30\,\text{s}$ ($\omega_c = 0.0258\,\text{rad/s}$, $\text{PM} \ge 72.0^\circ$, $\text{GM} = 2.54\text{--}2.99$, delay margin $\Delta L = 49.1\,\text{s}$, filtered derivative $T_f = T_d/3$): $K_p \in [1.722, 1.753]\,\%/^\circ\text{C}$, $K_d = 16.6\,\%\cdot\text{s}/^\circ\text{C}$, and $K_i$ rising from $0.00615$ (Preheat) to $0.00931\,\%/(^\circ\text{C}\cdot\text{s})$ (Peak Dwell), with zero output in the passive Cooling zone.
+
+Closed-loop stability is established using both frequency-domain Nyquist/delay-margin criteria and Lyapunov stability theory ($V = \frac{1}{2}e^2 + \frac{1}{2}C\tilde{\eta}^2$, $\dot{V} = -Ae^2 \le 0$). To eliminate integrator wind-up under actuator saturation $O \in [0,100]\%$, the controller enforces gated conditional integration with a proven bound $-(100+D) \le K_i\eta(t) \le 100+D$ ($K_i\eta \le 125\%$ for $D \approx 25\%$) and saturation-independent unwinding time. Nominal dead-time-compensated feedforward $u_{\text{ff}}(t)$ eliminates ramp lag, and bumpless zone switching transfers the holding duty cleanly across zone boundaries without temperature sag. The complete firmware, Python verification suite, FastAPI deterministic thermal interface, and Web Serial dashboard (\texttt{FLUXION.html} / \texttt{dashboard.html}) are implemented and verified in closed-loop simulation, together with a formal step-test recomputation protocol for commissioning on the retrofitted oven.
+
+\vspace{4mm}
+\textbf{Keywords:} reflow oven, SMT, ESP32, IMC PID control, gain scheduling, conditional-integration anti-windup, bumpless switching, Lyapunov stability, solid-state relay, time-proportional control.

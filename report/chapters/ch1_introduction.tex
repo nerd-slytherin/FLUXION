@@ -1,0 +1,75 @@
+\chapter{Introduction}
+
+\section{Background and Motivation}
+
+Reflow soldering is the dominant process used to attach Surface Mount Device (SMD) components to a Printed Circuit Board (PCB). Components are placed on solder-paste-coated pads, and the board is heated through a controlled time--temperature profile so that the paste melts and forms permanent metallurgical joints. Industrial conveyorised reflow ovens are accurate but expensive, which puts them out of reach of student laboratories, small workshops and prototyping teams~\cite{pambudi2017}.
+
+This project addresses that gap by retrofitting a commercial off-the-shelf electric oven (Pigeon 20\,L oven toaster griller, rated $P_{\max} = 1280\,\text{W}$, $230\,\text{V AC}$, $50\,\text{Hz}$, element resistance $R = 41.3\,\Omega$) with a Type-K thermocouple sensor, a zero-cross solid-state relay (SSR) and an embedded ESP32 controller. Although the control software runs on an ESP32 microcontroller and communicates with a browser dashboard via Web Serial, the core engineering contribution is the \emph{process control and dynamic modelling of a 1280\,W AC thermal system}: developing a multi-node physical energy-balance model, reducing it systematically to a first-order-plus-dead-time (FOPDT) plant, synthesising zone-scheduled Internal Model Control (IMC) PID gains, guaranteeing boundedness under actuator saturation via conditional-integration anti-windup and bumpless switching, and proving stability via both Nyquist delay margins and Lyapunov analysis.
+
+\section{Reflow Soldering Profile}
+
+A reflow profile has five canonical phases~\cite{pambudi2017}: \emph{preheat}, in which the board is raised from ambient temperature at a controlled ramp rate to avoid thermal shock; \emph{soak}, in which board and component temperatures equalise and flux activates; \emph{reflow}, in which the solder paste melts above its liquidus temperature; \emph{peak dwell}, in which molten solder wets leads and pads; and \emph{cool-down}, in which the joint solidifies without exceeding cooling-rate limits. Fig.~\ref{fig:reflow_profile} shows a schematic profile, and Table~\ref{tab:reflow_limits} lists the quantitative limits reported in~\cite{pambudi2017}, which serve as the reference process constraints for this work.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[scale=1.05]
+  % Axes
+  \draw[-{Latex[length=2.5mm]},thick] (0,0) -- (10.5,0) node[right] {\small Time};
+  \draw[-{Latex[length=2.5mm]},thick] (0,0) -- (0,4.8) node[above] {\small Temperature};
+  % Liquidus line
+  \draw[dashed,black!70] (0,2.75) -- (9.8,2.75) node[right] {\small Liquidus};
+  % Profile curve
+  \draw[very thick] (0,0.45)
+    .. controls (1.2,1.6) and (1.8,2.35) .. (2.6,2.45)
+    .. controls (3.6,2.52) and (4.4,2.62) .. (5.0,2.75)
+    .. controls (5.8,3.25) and (6.2,3.95) .. (6.7,4.05)
+    .. controls (7.1,4.05) and (7.4,3.6) .. (8.0,2.75)
+    .. controls (8.7,1.75) and (9.3,1.0) .. (10.0,0.6);
+  \node[above] at (6.7,4.08) {\small $T_{\text{peak}}$};
+  % Phase separators
+  \draw[dotted,black!55] (2.6,0) -- (2.6,2.45);
+  \draw[dotted,black!55] (5.0,0) -- (5.0,2.75);
+  \draw[dotted,black!55] (7.6,0) -- (7.6,3.4);
+  \node[below] at (1.3,-0.1) {\small Preheat};
+  \node[below] at (3.8,-0.1) {\small Soak};
+  \node[below] at (6.3,-0.1) {\small Reflow/Dwell};
+  \node[below] at (8.9,-0.1) {\small Cool-down};
+\end{tikzpicture}
+\caption{Schematic reflow profile with the five phases (not to scale).}
+\label{fig:reflow_profile}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\caption{Reflow profile limits for leaded and lead-free solder paste~\cite{pambudi2017}}
+\label{tab:reflow_limits}
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Parameter} & \textbf{Leaded paste (Sn63Pb37)} & \textbf{Lead-free paste (SAC305)} \\
+\midrule
+Preheat                  & $100\,^\circ\text{C}$ to $150\,^\circ\text{C}$ over $60\text{--}120\,\text{s}$ & $150\,^\circ\text{C}$ to $200\,^\circ\text{C}$ over $60\text{--}180\,\text{s}$ \\
+Soak reference temp.     & $183\,^\circ\text{C}$ & $217\,^\circ\text{C}$ \\
+Time above reference     & $60\text{--}150\,\text{s}$ & $60\text{--}150\,\text{s}$ \\
+Maximum ramp rate to peak& $3\,^\circ\text{C}\,\text{s}^{-1}$ & $3\,^\circ\text{C}\,\text{s}^{-1}$ \\
+Peak temperature and hold& $235\,^\circ\text{C}$, $10\text{--}30\,\text{s}$ & $260\,^\circ\text{C}$, $20\text{--}40\,\text{s}$ \\
+Maximum cool-down rate   & $6\,^\circ\text{C}\,\text{s}^{-1}$ & $6\,^\circ\text{C}\,\text{s}^{-1}$ \\
+Total time, $25\,^\circ\text{C}$ to peak & $\le 6\,\text{min}$ & $\le 8\,\text{min}$ \\
+Maximum thermal cycles   & $3$ & $3$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Objectives}
+
+The objectives established and accomplished in this project are:
+\begin{enumerate}
+  \item To design a complete hardware retrofit architecture for a commercial 20\,L, 1280\,W electric oven using a K-type thermocouple (MAX31855), a zero-cross SSR driven by 50\,Hz-aligned time-proportional control, and an ESP32 controller.
+  \item To formulate a four-node energy-balance thermal model of the oven and reduce it via Skogestad's half-rule to an FOPDT tuning model capturing radiative and convective losses as well as operating-point gain/time-constant variations.
+  \item To derive zone-scheduled PID gains analytically by Internal Model Control (IMC) with guaranteed Nyquist phase, gain, and delay margins across the entire reflow temperature span ($25\text{--}225\,^\circ\text{C}$), complemented by a Lyapunov stability proof.
+  \item To eliminate integrator wind-up and inter-zone temperature sag through gated conditional-integration anti-windup with formal integrator bounds, dead-time-compensated feedforward, and bumpless zone switching.
+  \item To implement the complete embedded C++ firmware, verification suite, deterministic FastAPI thermal engine, and Web Serial monitoring dashboard (\textbf{FLUXION}), along with a quantitative step-test recomputation protocol for hardware commissioning.
+\end{enumerate}
+
+\section{Scope and Organisation of the Report}
+
+This report presents the completed control theory, mathematical modelling, firmware architecture, software tooling, and verification results for the FLUXION smart reflow oven. Chapter~2 surveys prior work on low-cost reflow ovens, multi-mode PID heating control, Lyapunov PID design, IMC tuning, and IPC-7801A process requirements. Chapter~3 formalises the control problem, system specifications, and modelling assumptions. Chapter~4 develops the four-node energy-balance model, FOPDT reduction, analytical IMC zone-wise PID derivation, closed-loop stability proofs, conditional-integration anti-windup bounds, feedforward feasibility, and bumpless zone switching. Chapter~5 details the hardware configuration, firmware state machine, Web Serial dashboard, and simulation/step-test verification results. Chapter~6 concludes the report and outlines future hardware commissioning and multi-point profiling extensions. Mathematical proofs and the deliverable summary are provided in Appendices~A and~B.

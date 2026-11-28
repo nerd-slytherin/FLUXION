@@ -1,0 +1,124 @@
+\documentclass[12pt,a4paper,oneside]{report}
+
+% ─── Packages ─────────────────────────────────────────────────────────────────
+\usepackage[top=25mm,bottom=25mm,left=25mm,right=25mm]{geometry}
+\usepackage{mathptmx}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{multirow}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{tocloft}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,calc}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{cite}
+\usepackage[hidelinks]{hyperref}
+
+% ─── Theorem Environments ─────────────────────────────────────────────────────
+\newtheorem{theorem}{Theorem}[chapter]
+\newtheorem{lemma}{Lemma}[chapter]
+\newtheorem{corollary}{Corollary}[chapter]
+\newtheorem{remark}{Remark}[chapter]
+
+% ─── Page Style (matches Report_TV_2.pdf running header & rules) ───────────────
+\setlength{\headheight}{15pt}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\itshape DESIGN AND DEVELOPMENT OF AN ESP32-BASED SMART REFLOW OVEN}
+\renewcommand{\headrulewidth}{0.5pt}
+\fancyfoot[R]{\small\thepage}
+
+\fancypagestyle{plain}{
+  \fancyhf{}
+  \fancyhead[L]{\small\itshape DESIGN AND DEVELOPMENT OF AN ESP32-BASED SMART REFLOW OVEN}
+  \renewcommand{\headrulewidth}{0.5pt}
+  \fancyfoot[R]{\small\thepage}
+}
+
+% ─── Chapter & Section Formatting ─────────────────────────────────────────────
+\titleformat{\chapter}[hang]
+  {\normalfont\Large\bfseries}
+  {CHAPTER \thechapter:}
+  {0.6em}
+  {\MakeUppercase}
+\titlespacing*{\chapter}{0pt}{8pt}{14pt}
+
+\titleformat{\section}
+  {\normalfont\large\bfseries}
+  {\thesection}
+  {0.8em}
+  {}
+
+\titleformat{\subsection}
+  {\normalfont\normalsize\bfseries}
+  {\thesubsection}
+  {0.8em}
+  {}
+
+% ─── Roman Numeral Tables (Table I, II, ...) & Arabic Figures ─────────────────
+\renewcommand{\thetable}{\Roman{table}}
+\renewcommand{\thefigure}{\arabic{figure}}
+\renewcommand{\contentsname}{TABLE OF CONTENTS}
+\renewcommand{\listfigurename}{LIST OF FIGURES}
+\renewcommand{\listtablename}{LIST OF TABLES}
+
+% ─── Code Listing Style ───────────────────────────────────────────────────────
+\lstdefinestyle{fluxioncode}{
+  basicstyle=\ttfamily\footnotesize,
+  breaklines=true,
+  frame=single,
+  rulecolor=\color{black!35},
+  backgroundcolor=\color{black!3},
+  keywordstyle=\bfseries\color{blue!60!black},
+  commentstyle=\itshape\color{black!55},
+  numbers=left,
+  numberstyle=\tiny\color{black!45},
+  xleftmargin=12pt,
+  framexleftmargin=12pt
+}
+
+\setlength{\parskip}{5pt}
+\setlength{\parindent}{0pt}
+
+\begin{document}
+
+% ─── Front Matter (Roman Numerals) ────────────────────────────────────────────
+\pagenumbering{roman}
+\input{chapters/frontmatter}
+
+\clearpage
+\addcontentsline{toc}{chapter}{Table of Contents}
+\tableofcontents
+
+\clearpage
+\addcontentsline{toc}{chapter}{List of Figures}
+\listoffigures
+
+\clearpage
+\addcontentsline{toc}{chapter}{List of Tables}
+\listoftables
+
+% ─── Main Body (Arabic Numerals) ──────────────────────────────────────────────
+\clearpage
+\pagenumbering{arabic}
+\setcounter{page}{1}
+
+\input{chapters/ch1_introduction}
+\input{chapters/ch2_literature_review}
+\input{chapters/ch3_problem_formulation}
+\input{chapters/ch4_modelling_control}
+\input{chapters/ch5_implementation_verification}
+\input{chapters/ch6_conclusion}
+
+% ─── References & Appendices ──────────────────────────────────────────────────
+\input{chapters/references}
+\input{chapters/appendices}
+
+\end{document}
