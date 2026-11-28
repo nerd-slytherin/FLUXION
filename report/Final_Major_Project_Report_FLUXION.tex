@@ -1,0 +1,1231 @@
+\documentclass[12pt,a4paper,oneside]{report}
+
+% ─── Packages ─────────────────────────────────────────────────────────────────
+\usepackage[top=25mm,bottom=25mm,left=25mm,right=25mm]{geometry}
+\usepackage{mathptmx}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{multirow}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{tocloft}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,calc}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{cite}
+\usepackage{microtype}
+\usepackage[hidelinks,plainpages=false,hypertexnames=false]{hyperref}
+
+% ─── Theorem Environments ─────────────────────────────────────────────────────
+\newtheorem{theorem}{Theorem}[chapter]
+\newtheorem{lemma}{Lemma}[chapter]
+\newtheorem{corollary}{Corollary}[chapter]
+\newtheorem{remark}{Remark}[chapter]
+
+% ─── Page Style (matches Report_TV_2.pdf running header & rules) ───────────────
+\setlength{\headheight}{15pt}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\itshape DESIGN AND DEVELOPMENT OF AN ESP32-BASED SMART REFLOW OVEN}
+\renewcommand{\headrulewidth}{0.5pt}
+\fancyfoot[R]{\small\thepage}
+
+\fancypagestyle{plain}{
+  \fancyhf{}
+  \fancyhead[L]{\small\itshape DESIGN AND DEVELOPMENT OF AN ESP32-BASED SMART REFLOW OVEN}
+  \renewcommand{\headrulewidth}{0.5pt}
+  \fancyfoot[R]{\small\thepage}
+}
+
+% ─── Chapter & Section Formatting ─────────────────────────────────────────────
+\titleformat{\chapter}[hang]
+  {\normalfont\Large\bfseries}
+  {CHAPTER \thechapter:}
+  {0.6em}
+  {\MakeUppercase}
+\titlespacing*{\chapter}{0pt}{8pt}{14pt}
+
+\titleformat{\section}
+  {\normalfont\large\bfseries}
+  {\thesection}
+  {0.8em}
+  {}
+
+\titleformat{\subsection}
+  {\normalfont\normalsize\bfseries}
+  {\thesubsection}
+  {0.8em}
+  {}
+
+% ─── Roman Numeral Tables (Table I, II, ...) & Arabic Figures ─────────────────
+\renewcommand{\thetable}{\Roman{table}}
+\renewcommand{\thefigure}{\arabic{figure}}
+\renewcommand{\contentsname}{TABLE OF CONTENTS}
+\renewcommand{\listfigurename}{LIST OF FIGURES}
+\renewcommand{\listtablename}{LIST OF TABLES}
+
+% ─── Code Listing Style ───────────────────────────────────────────────────────
+\lstdefinestyle{fluxioncode}{
+  basicstyle=\ttfamily\footnotesize,
+  breaklines=true,
+  frame=single,
+  rulecolor=\color{black!35},
+  backgroundcolor=\color{black!3},
+  keywordstyle=\bfseries\color{blue!60!black},
+  commentstyle=\itshape\color{black!55},
+  numbers=left,
+  numberstyle=\tiny\color{black!45},
+  xleftmargin=12pt,
+  framexleftmargin=12pt
+}
+
+\setlength{\parskip}{5pt}
+\setlength{\parindent}{0pt}
+
+\begin{document}
+
+% ─── Front Matter (Roman Numerals) ────────────────────────────────────────────
+\pagenumbering{roman}
+
+% >>> BEGIN INCLUDED FILE: chapters/frontmatter.tex <<<
+% =============================================================================
+% FRONT MATTER: Title Page, Undertaking/Declaration, Certificate,
+%               Acknowledgement, Abstract
+% =============================================================================
+
+% ─── Title Page (Page i) ──────────────────────────────────────────────────────
+\begin{titlepage}
+\thispagestyle{fancy}
+\centering
+\vspace*{4mm}
+
+\includegraphics[width=28mm]{assets/mnnit_logo.png}
+
+\vspace{6mm}
+{\large\bfseries PROJECT REPORT}
+
+\vspace{5mm}
+{\Large\bfseries DESIGN AND DEVELOPMENT OF AN ESP32-BASED\\[4pt]
+SMART REFLOW OVEN FOR SMT ASSEMBLY}
+
+\vspace{5mm}
+{\normalsize\bfseries Zone-Scheduled Anti-Windup PID Control with IMC Tuning and Lyapunov Stability Analysis}
+
+\vspace{7mm}
+{\normalsize\bfseries BACHELOR OF TECHNOLOGY\\[4pt]
+ELECTRICAL ENGINEERING}
+
+\vspace{7mm}
+{\normalsize\bfseries Submitted by}
+
+\vspace{4mm}
+\begin{tabular}{@{}p{6.2cm}p{5.5cm}@{}}
+\textbf{Pandey Tanay Balkrishna} & Reg.\ No.: \underline{20235054} \\[6pt]
+\textbf{Vipul Tiwari}             & Reg.\ No.: \underline{20235096}
+\end{tabular}
+
+\vspace{8mm}
+{\normalsize\bfseries Under the guidance of}
+
+\vspace{3mm}
+Dr.\ Richa Negi\\
+Professor at MNNIT Allahabad
+
+\vspace{10mm}
+\begin{tabular}{@{}p{7.5cm}p{5.0cm}@{}}
+Supervisor's Signature: \hrulefill & Date: \hrulefill
+\end{tabular}
+
+\vfill
+{\normalsize\bfseries Department of Electrical Engineering\\[4pt]
+Motilal Nehru National Institute of Technology Allahabad}
+
+\vspace{3mm}
+Academic Session: 2026--27
+\end{titlepage}
+
+% ─── Undertaking / Declaration (Page ii) ──────────────────────────────────────
+\clearpage
+\phantomsection
+\addcontentsline{toc}{chapter}{Undertaking / Declaration}
+\begin{center}
+  {\large\bfseries UNDERTAKING / DECLARATION}
+\end{center}
+\vspace{4mm}
+
+We hereby declare that the project report entitled \textbf{``Design and Development of an ESP32-Based Smart Reflow Oven for SMT Assembly''} is a record of the project work carried out by us under the guidance of the project supervisor. The material presented in this report is based on our own modelling, controller synthesis, firmware implementation, simulation analysis, and on the literature and standards cited in the reference list.
+
+We further declare that all sources used from books, research papers, standards and technical documentation have been acknowledged through in-text citations and the reference list. Analytical and simulation results are clearly distinguished from physical hardware commissioning tests, which follow the documented step-test identification procedure.
+
+\vspace{12mm}
+\textbf{Student signatures:}
+
+\vspace{16mm}
+\begin{tabular}{@{}p{6.5cm}p{0.8cm}p{6.5cm}@{}}
+\hrulefill & & \hrulefill \\
+Pandey Tanay Balkrishna (20235054) & & Vipul Tiwari (20235096)
+\end{tabular}
+
+\vspace{10mm}
+Date: \underline{\hspace{3.5cm}}
+
+% ─── Certificate (Page iii) ───────────────────────────────────────────────────
+\clearpage
+\phantomsection
+\addcontentsline{toc}{chapter}{Certificate}
+\begin{center}
+  {\large\bfseries CERTIFICATE}
+\end{center}
+\vspace{4mm}
+
+This is to certify that the final project report entitled \textbf{``Design and Development of an ESP32-Based Smart Reflow Oven for SMT Assembly''} has been prepared by Pandey Tanay Balkrishna (Reg.\ No.\ 20235054) and Vipul Tiwari (Reg.\ No.\ 20235096), students of B.Tech.\ Electrical Engineering, under my supervision. To the best of my knowledge, the work presented here is suitable for submission as a final B.Tech.\ Major Project report, subject to the institute's rules and the supervisor's final review.
+
+\vspace{10mm}
+\textbf{Project Supervisor:} Dr.\ Richa Negi\\[4pt]
+\textbf{Designation:} Professor, Department of Electrical Engineering\\[4pt]
+Motilal Nehru National Institute of Technology Allahabad
+
+\vspace{14mm}
+\begin{tabular}{@{}p{7.2cm}p{0.8cm}p{5.5cm}@{}}
+Signature: \hrulefill & & Date: \hrulefill
+\end{tabular}
+
+% ─── Acknowledgement (Page iv) ───────────────────────────────────────────────
+\clearpage
+\phantomsection
+\addcontentsline{toc}{chapter}{Acknowledgement}
+\begin{center}
+  {\large\bfseries ACKNOWLEDGEMENT}
+\end{center}
+\vspace{4mm}
+
+We express our sincere gratitude to our project supervisor, Dr.\ Richa Negi, for her continuous guidance, critical feedback and encouragement throughout this project, and in particular for insisting on rigorous mathematical modelling, analytical controller synthesis, anti-windup boundedness proofs, and closed-loop stability verification alongside the embedded implementation. We also thank the Department of Electrical Engineering, MNNIT Allahabad, for providing the academic environment and laboratory infrastructure needed to carry out this work.
+
+We acknowledge the authors of the control theory papers, solder-process standards, and technical references cited in this report, whose contributions informed our design decisions. Finally, we thank our peers and everyone who offered valuable suggestions during mathematical verification, firmware development, and simulation testing.
+
+% ─── Abstract (Page v) ────────────────────────────────────────────────────────
+\clearpage
+\phantomsection
+\addcontentsline{toc}{chapter}{Abstract}
+\begin{center}
+  {\large\bfseries ABSTRACT}
+\end{center}
+\vspace{4mm}
+
+Reflow soldering attaches surface-mount components to printed circuit boards by heating the assembly along a prescribed time--temperature profile. While industrial conveyorised reflow ovens offer high repeatability, their cost places them out of reach for academic laboratories, small workshops and prototyping teams. This project designs and implements a low-cost, closed-loop smart reflow oven (\textbf{FLUXION}) by retrofitting a commercial 20\,L, 1280\,W, 230\,V AC electric oven ($R = 41.3\,\Omega$) with a Type-K thermocouple interfaced through a MAX31855 SPI converter, an ESP32 DevKit V1 microcontroller, and a zero-cross solid-state relay (SSR) driven via mains-synchronised Time-Proportional Control (TPC) over a $W = 2\,\text{s}$ window ($T_s = 1\,\text{s}$ sample period).
+
+The thermal chamber is modelled from first-principles energy balances as a four-node network (heating element, chamber air/walls, PCB load, and thermocouple probe) with convective ($h_c = 2.13\,\text{W/K}$) and radiative ($\varepsilon\sigma A = 5.33\times 10^{-9}\,\text{W/K}^4$) losses, reduced via Skogestad's half-rule to a first-order-plus-dead-time (FOPDT) tuning model ($C_{\text{th}} = 850\,\text{J/K}$, $L = 20\,\text{s}$, total loop delay $L_{\text{tot}} = 21.5\,\text{s}$, and operating-point-invariant high-frequency gain $\beta = K/\tau = P_{\max}/(100\,C_{\text{th}}) = 0.01506\,^\circ\text{C}/(\text{s}\cdot\%)$). Linearising the plant across four heating zones yields analytical Internal Model Control (IMC) PID gains for $\lambda = 30\,\text{s}$ ($\omega_c = 0.0258\,\text{rad/s}$, $\text{PM} \ge 72.0^\circ$, $\text{GM} = 2.54\text{--}2.99$, delay margin $\Delta L = 49.1\,\text{s}$, filtered derivative $T_f = T_d/3$): $K_p \in [1.722, 1.753]\,\%/^\circ\text{C}$, $K_d = 16.6\,\%\cdot\text{s}/^\circ\text{C}$, and $K_i$ rising from $0.00615$ (Preheat) to $0.00931\,\%/(^\circ\text{C}\cdot\text{s})$ (Peak Dwell), with zero output in the passive Cooling zone.
+
+Closed-loop stability is established using both frequency-domain Nyquist/delay-margin criteria and Lyapunov stability theory ($V = \frac{1}{2}e^2 + \frac{1}{2}C\tilde{\eta}^2$, $\dot{V} = -Ae^2 \le 0$). To eliminate integrator wind-up under actuator saturation $O \in [0,100]\%$, the controller enforces gated conditional integration with a proven bound $-(100+D) \le K_i\eta(t) \le 100+D$ ($K_i\eta \le 125\%$ for $D \approx 25\%$) and saturation-independent unwinding time. Nominal dead-time-compensated feedforward $u_{\text{ff}}(t)$ eliminates ramp lag, and bumpless zone switching transfers the holding duty cleanly across zone boundaries without temperature sag. The complete firmware, Python verification suite, FastAPI deterministic thermal interface, and Web Serial dashboard (\texttt{FLUXION.html} / \texttt{dashboard.html}) are implemented and verified in closed-loop simulation, together with a formal step-test recomputation protocol for commissioning on the retrofitted oven.
+
+\vspace{4mm}
+\textbf{Keywords:} reflow oven, SMT, ESP32, IMC PID control, gain scheduling, anti-windup, conditional integration, bumpless transfer, Lyapunov stability, solid-state relay, time-proportional control.
+
+% >>> END INCLUDED FILE: chapters/frontmatter.tex <<<
+
+
+\clearpage
+\addcontentsline{toc}{chapter}{Table of Contents}
+\tableofcontents
+
+\clearpage
+\addcontentsline{toc}{chapter}{List of Figures}
+\listoffigures
+
+\clearpage
+\addcontentsline{toc}{chapter}{List of Tables}
+\listoftables
+
+% ─── Main Body (Arabic Numerals) ──────────────────────────────────────────────
+\clearpage
+\pagenumbering{arabic}
+\setcounter{page}{1}
+
+
+% >>> BEGIN INCLUDED FILE: chapters/ch1_introduction.tex <<<
+\chapter{Introduction}
+
+\section{Background and Motivation}
+
+Reflow soldering is the dominant process used to attach Surface Mount Device (SMD) components to a Printed Circuit Board (PCB). Components are placed on solder-paste-coated pads, and the board is heated through a controlled time--temperature profile so that the paste melts and forms permanent metallurgical joints. Industrial conveyorised reflow ovens are accurate but expensive, which puts them out of reach of student laboratories, small workshops and prototyping teams~\cite{pambudi2017}.
+
+This project addresses that gap by retrofitting a commercial off-the-shelf electric oven (Pigeon 20\,L oven toaster griller, rated $P_{\max} = 1280\,\text{W}$, $230\,\text{V AC}$, $50\,\text{Hz}$, element resistance $R = 41.3\,\Omega$) with a Type-K thermocouple sensor, a zero-cross solid-state relay (SSR) and an embedded ESP32 controller. Although the control software runs on an ESP32 microcontroller and communicates with a browser dashboard via Web Serial, the core engineering contribution is the \emph{process control and dynamic modelling of a 1280\,W AC thermal system}: developing a multi-node physical energy-balance model, reducing it systematically to a first-order-plus-dead-time (FOPDT) plant, synthesising zone-scheduled Internal Model Control (IMC) PID gains, guaranteeing boundedness under actuator saturation via conditional-integration anti-windup and bumpless switching, and proving stability via both Nyquist delay margins and Lyapunov analysis.
+
+\section{Reflow Soldering Profile}
+
+A reflow profile has five canonical phases~\cite{pambudi2017}: \emph{preheat}, in which the board is raised from ambient temperature at a controlled ramp rate to avoid thermal shock; \emph{soak}, in which board and component temperatures equalise and flux activates; \emph{reflow}, in which the solder paste melts above its liquidus temperature; \emph{peak dwell}, in which molten solder wets leads and pads; and \emph{cool-down}, in which the joint solidifies without exceeding cooling-rate limits. Fig.~\ref{fig:reflow_profile} shows a schematic profile, and Table~\ref{tab:reflow_limits} lists the quantitative limits reported in~\cite{pambudi2017}, which serve as the reference process constraints for this work.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[scale=1.05]
+  % Axes
+  \draw[-{Latex[length=2.5mm]},thick] (0,0) -- (10.5,0) node[right] {\small Time};
+  \draw[-{Latex[length=2.5mm]},thick] (0,0) -- (0,4.8) node[above] {\small Temperature};
+  % Liquidus line
+  \draw[dashed,black!70] (0,2.75) -- (9.8,2.75) node[right] {\small Liquidus};
+  % Profile curve
+  \draw[very thick] (0,0.45)
+    .. controls (1.2,1.6) and (1.8,2.35) .. (2.6,2.45)
+    .. controls (3.6,2.52) and (4.4,2.62) .. (5.0,2.75)
+    .. controls (5.8,3.25) and (6.2,3.95) .. (6.7,4.05)
+    .. controls (7.1,4.05) and (7.4,3.6) .. (8.0,2.75)
+    .. controls (8.7,1.75) and (9.3,1.0) .. (10.0,0.6);
+  \node[above] at (6.7,4.08) {\small $T_{\text{peak}}$};
+  % Phase separators
+  \draw[dotted,black!55] (2.6,0) -- (2.6,2.45);
+  \draw[dotted,black!55] (5.0,0) -- (5.0,2.75);
+  \draw[dotted,black!55] (7.6,0) -- (7.6,3.4);
+  \node[below] at (1.3,-0.1) {\small Preheat};
+  \node[below] at (3.8,-0.1) {\small Soak};
+  \node[below] at (6.3,-0.1) {\small Reflow/Dwell};
+  \node[below] at (8.9,-0.1) {\small Cool-down};
+\end{tikzpicture}
+\caption{Schematic reflow profile with the five phases (not to scale).}
+\label{fig:reflow_profile}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\caption{Reflow profile limits for leaded and lead-free solder paste~\cite{pambudi2017}}
+\label{tab:reflow_limits}
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Parameter} & \textbf{Leaded paste (Sn63Pb37)} & \textbf{Lead-free paste (SAC305)} \\
+\midrule
+Preheat                  & $100\,^\circ\text{C}$ to $150\,^\circ\text{C}$ over $60\text{--}120\,\text{s}$ & $150\,^\circ\text{C}$ to $200\,^\circ\text{C}$ over $60\text{--}180\,\text{s}$ \\
+Soak reference temp.     & $183\,^\circ\text{C}$ & $217\,^\circ\text{C}$ \\
+Time above reference     & $60\text{--}150\,\text{s}$ & $60\text{--}150\,\text{s}$ \\
+Maximum ramp rate to peak& $3\,^\circ\text{C}\,\text{s}^{-1}$ & $3\,^\circ\text{C}\,\text{s}^{-1}$ \\
+Peak temperature and hold& $235\,^\circ\text{C}$, $10\text{--}30\,\text{s}$ & $260\,^\circ\text{C}$, $20\text{--}40\,\text{s}$ \\
+Maximum cool-down rate   & $6\,^\circ\text{C}\,\text{s}^{-1}$ & $6\,^\circ\text{C}\,\text{s}^{-1}$ \\
+Total time, $25\,^\circ\text{C}$ to peak & $\le 6\,\text{min}$ & $\le 8\,\text{min}$ \\
+Maximum thermal cycles   & $3$ & $3$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Objectives}
+
+The objectives established and accomplished in this project are:
+\begin{enumerate}
+  \item To design a complete hardware retrofit architecture for a commercial 20\,L, 1280\,W electric oven using a K-type thermocouple (MAX31855), a zero-cross SSR driven by 50\,Hz-aligned time-proportional control, and an ESP32 controller.
+  \item To formulate a four-node energy-balance thermal model of the oven and reduce it via Skogestad's half-rule to an FOPDT tuning model capturing radiative and convective losses as well as operating-point gain/time-constant variations.
+  \item To derive zone-scheduled PID gains analytically by Internal Model Control (IMC) with guaranteed Nyquist phase, gain, and delay margins across the entire reflow temperature span ($25\text{--}225\,^\circ\text{C}$), complemented by a Lyapunov stability proof.
+  \item To eliminate integrator wind-up and inter-zone temperature sag through gated conditional-integration anti-windup with formal integrator bounds, dead-time-compensated feedforward, and bumpless zone switching.
+  \item To implement the complete embedded C++ firmware, verification suite, deterministic FastAPI thermal engine, and Web Serial monitoring dashboard (\textbf{FLUXION}), along with a quantitative step-test recomputation protocol for hardware commissioning.
+\end{enumerate}
+
+\section{Scope and Organisation of the Report}
+
+This report presents the completed control theory, mathematical modelling, firmware architecture, software tooling, and verification results for the FLUXION smart reflow oven. Chapter~2 surveys prior work on low-cost reflow ovens, multi-mode PID heating control, Lyapunov PID design, IMC tuning, and IPC-7801A process requirements. Chapter~3 formalises the control problem, system specifications, and modelling assumptions. Chapter~4 develops the four-node energy-balance model, FOPDT reduction, analytical IMC zone-wise PID derivation, closed-loop stability proofs, conditional-integration anti-windup bounds, feedforward feasibility, and bumpless zone switching. Chapter~5 details the hardware configuration, firmware state machine, Web Serial dashboard, and simulation/step-test verification results. Chapter~6 concludes the report and outlines future hardware commissioning and multi-point profiling extensions. Mathematical proofs and the deliverable summary are provided in Appendices~A and~B.
+
+% >>> END INCLUDED FILE: chapters/ch1_introduction.tex <<<
+
+
+% >>> BEGIN INCLUDED FILE: chapters/ch2_literature_review.tex <<<
+\chapter{Literature Review}
+
+\section{Low-Cost Reflow Oven for SMT Assembly}
+
+Pambudi \emph{et al.}~\cite{pambudi2017} convert a 1500\,W toaster oven into an SMT reflow oven using a microcontroller-based PID controller. A PC interface sends commands over a serial link to an STM32 Nucleo board, which drives a solid-state relay through PWM. Temperature is measured by a K-type thermocouple read through a MAX6675 SPI converter. This architecture closely matches the hardware topology adopted in the FLUXION system.
+
+In~\cite{pambudi2017}, the PID gains were obtained by the Ziegler--Nichols open-loop process-reaction-curve method~\cite{ziegler1942}: a step input is applied, and the sigmoid response is characterised by a dead time $L$ and a time constant $\tau$. The heater is driven by time-proportional control (TPC), in which the controller output $O \in [0,100]\%$ sets the ON-time $t_{\text{on}}$ of the SSR within a fixed switching window $W$ (or $t_{\text{cycle}}$):
+\begin{equation}
+t_{\text{on}} = \frac{W \cdot O}{100}.
+\label{eq:tpc_lit}
+\end{equation}
+In experiments on 15 SOIC-8 ICs with lead-free paste, 80\% were soldered successfully, with failures attributed to manual placement. The authors highlight two limitations: difficulty tracking all lead-free profile limits with fixed gains, and manual door opening during cool-down. These findings motivate both zone-scheduled tuning and active cooling considerations.
+
+\section{PID-Based Multi-Mode Oven Heating Control}
+
+Yu \emph{et al.}~\cite{yu2023} demonstrate that a single fixed-gain PID cannot control a thermal oven accurately across a wide operating range because thermal lag, radiative heat loss, and effective gain vary strongly with temperature. They propose a segmented, gain-scheduled controller with distinct operating modes: a high-gain region for large initial errors, a full PID region near set point, and a braking/compensation region for overshoot events. Crucially, they restrict integral accumulation when error exceeds a threshold (integration separation) to suppress integral wind-up. Their experimental tests show $\pm 1\,^\circ\text{C}$ settling accuracy across varied initial chamber temperatures and strong disturbance rejection, validating the use of zone-scheduled control with conditional integration.
+
+\section{Lyapunov-Based PID Controller}
+
+Kamarudin \emph{et al.}~\cite{kamarudin2025} derive PID stability conditions directly from a quadratic Lyapunov candidate $V = \frac{1}{2}e^2 + \frac{1}{2}\eta^2$ for a slow, overdamped fluid-level plant. Requiring $\dot{V} \le 0$ yielded a 33.63\% faster settling time and 45.14\% lower overshoot than Ziegler--Nichols gains. In Chapter~4, this methodology is adapted to the actual oven energy balance (including finite heater gain $\beta$ and heat-loss coefficient $\alpha$) using a weighted Lyapunov candidate $V = \frac{1}{2}e^2 + \frac{1}{2}C\tilde{\eta}^2$ to cancel the cross term exactly, and is further combined with Nyquist delay-margin analysis for dead-time robustness.
+
+\section{IPC-7801A Reflow Oven Process Control Standard}
+
+Although IPC-7801A~\cite{ipc7801a} targets industrial conveyorised ovens, its process-control framework applies directly to a benchtop batch unit. It formalises the distinction between the \emph{oven profile}, \emph{ramp rate}, \emph{recipe}, and \emph{verification test vehicle}, and mandates documented corrective-action limits on thermocouple faults and over-temperature conditions as well as repeatable multi-run verification. Accordingly, the ESP32 firmware implements MAX31855 hardware fault-bit decoding, rate-of-rise glitch rejection, hard temperature ceilings, and structured telemetry export.
+
+\section{Internal Model Control and Process Model Reduction}
+
+Classical Ziegler--Nichols reaction-curve tuning often produces aggressive gains with poor phase margin and high sensitivity ($M_s \gg 2$) when applied to thermal systems with moderate dead time~\cite{astrom2006}. Rivera, Morari, and Skogestad~\cite{rivera1986} introduced Internal Model Control (IMC) as an analytical framework that parameterises a PID controller through a single closed-loop time constant $\lambda$, allowing phase margin, gain margin, and peak sensitivity $M_s$ to be traded explicitly against response speed. Skogestad's SIMC half-rule~\cite{skogestad2003} further shows how multi-lag thermal networks---comprising heating element, chamber air, PCB mass, and sensor probe lags---can be systematically reduced to a first-order-plus-dead-time (FOPDT) tuning model without losing stability guarantees. In this work, Skogestad's half-rule and IMC tuning are combined with operating-point linearisation and conditional-integration anti-windup to eliminate the brittleness of empirical PID tuning.
+
+\section{Summary and Design Decisions}
+
+Table~\ref{tab:lit_decisions} summarises the design choices adopted across the reviewed literature and integrated into the final FLUXION architecture.
+
+\begin{table}[htbp]
+\centering
+\caption{Design decisions adopted from the reviewed literature}
+\label{tab:lit_decisions}
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Design element} & \textbf{Adopted approach} & \textbf{Source} \\
+\midrule
+Thermal chamber       & Retrofit commercial 20\,L, 1280\,W electric oven & \cite{pambudi2017} \\
+Temperature sensor    & Exposed Type-K thermocouple above PCB tray & \cite{pambudi2017,ipc7801a} \\
+Signal conditioning   & MAX31855 SPI converter with fault-bit diagnostics & \cite{pambudi2017,ipc7801a} \\
+Actuation             & Zero-cross SSR with $2\,\text{s}$ 50\,Hz-aligned TPC window & \cite{pambudi2017} \\
+Plant modelling       & Four-node thermal network reduced via half-rule to FOPDT & \cite{skogestad2003} \\
+Controller tuning     & Analytical IMC PID scheduled across five thermal zones & \cite{yu2023,rivera1986,astrom2006} \\
+Anti-windup           & Gated conditional integration with formal bound ($K_i\eta \le 125\%$) & \cite{yu2023,astrom2006} \\
+Zone transitions      & Bumpless integral transfer preserving holding duty & \cite{yu2023,astrom2006} \\
+Stability guarantees  & Nyquist phase/delay margins ($\lambda=30\,\text{s}$) + Lyapunov proof & \cite{kamarudin2025,khalil2002} \\
+Fault \& safety logic & Latched FAULT state on TC open/short or over-temperature & \cite{ipc7801a} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% >>> END INCLUDED FILE: chapters/ch2_literature_review.tex <<<
+
+
+% >>> BEGIN INCLUDED FILE: chapters/ch3_problem_formulation.tex <<<
+\chapter{Problem Formulation and Objectives}
+
+\section{Problem Statement}
+
+The objective of this project is to regulate the chamber temperature $T(t)$ of a 1280\,W AC toaster oven so that a surface-mount PCB tracks a specified solder-paste reflow profile from ambient temperature ($25\,^\circ\text{C}$) up to peak reflow temperature ($225\,^\circ\text{C}$ for Sn63Pb37 or $245\,^\circ\text{C}$ for SAC305) and cools back safely without violating ramp-rate, soak, time-above-liquidus, or peak-temperature bounds.
+
+Because convective and radiative heat losses scale nonlinearly with $(T^4 - T_{\text{amb}}^4)$, both the DC process gain $K$ and thermal time constant $\tau$ drop substantially as the chamber warms from $90\,^\circ\text{C}$ to $225\,^\circ\text{C}$~\cite{yu2023}. Moreover, the SSR actuator is unidirectional (heating only, $O \in [0, 100]\%$) and exhibits non-negligible dead time ($L \approx 20\,\text{s}$) due to heating-element thermal mass, air transport, and thermocouple lag. Under actuator saturation, naive integral action winds up and causes severe overshoot, whereas naive resetting of the integral state to zero at waypoint transitions discards $15\text{--}56\%$ of steady holding duty and induces temperature sag. Consequently, the controller must:
+\begin{enumerate}
+  \item Model the physical multi-node thermal dynamics and reduce them to an accurate FOPDT plant;
+  \item Schedule analytically tuned IMC PID gains across defined temperature zones with adequate phase, gain, and delay margins;
+  \item Guarantee bounded integrator charge and bounded unwinding time via conditional-integration anti-windup;
+  \item Achieve zero ramp lag via feedforward and smooth inter-zone handoffs via bumpless integral transfer.
+\end{enumerate}
+
+\section{Oven and System Specifications}
+
+Table~\ref{tab:fixed_specs} lists the physical and hardware specifications of the retrofitted oven and embedded controller.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Fixed specifications of the oven and control system}
+\label{tab:fixed_specs}
+\begin{tabularx}{\textwidth}{@{}lX@{}}
+\toprule
+\textbf{Parameter} & \textbf{Specification} \\
+\midrule
+Base unit             & Repurposed electric oven (Pigeon 20\,L OTG) \\
+Rated heater power    & $P_{\max} = P_{\text{rated}} = 1280\,\text{W}$ \\
+Supply \& line ratings & $230\,\text{V AC}$, $50\,\text{Hz}$, $R = V^2/P_{\max} = 41.3\,\Omega$, $I = 1280/230 \approx 5.57\,\text{A}$ \\
+Temperature sensor    & Exposed Type-K thermocouple with MAX31855 SPI module ($0.25\,^\circ\text{C}$ step) \\
+Actuator              & Zero-cross solid-state relay, heating only ($O \in [0, 100]\%$) \\
+Controller            & ESP32 DevKit V1 (C++ discrete-time Zone-PID, $T_s = 1\,\text{s}$, $W = 2\,\text{s}$ TPC) \\
+Target baseline profile & Sn63Pb37 (peak $225\,^\circ\text{C}$, hold $10\,\text{s}$), plus SAC305 / Bismuth / Custom \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Modelling and Control Assumptions}
+
+The analytical derivations in Chapter~4 rest on the physical assumptions compiled in Table~\ref{tab:assumptions_detail}, corresponding directly to the design baseline prior to physical step-test calibration on the modified chamber. Section~5.5 and Appendix~B specify the exact step-test procedure used to replace these nominal estimates with measured hardware parameters upon commissioning.
+
+\begin{table}[htbp]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\caption{Assumptions and nominal parameters used for controller design (prior to hardware step test)}
+\label{tab:assumptions_detail}
+\begin{tabularx}{\textwidth}{@{}lllX@{}}
+\toprule
+\textbf{ID} & \textbf{Quantity} & \textbf{Assumed value} & \textbf{Physical basis} \\
+\midrule
+A1 & Heater power & $P_{\max} = 1280\,\text{W}$, $230\,\text{V}$ ($41.3\,\Omega$) & Nameplate oven rating \\
+A2 & Ambient temperature & $T_{\text{amb}} = 25\,^\circ\text{C}$, constant & Laboratory ambient baseline \\
+A3 & Sample and TPC window & $T_s = 1\,\text{s}$, $W = 2\,\text{s}$ ($2000\,\text{ms}$) & ESP32 firmware ($200 \times 10\,\text{ms}$ half-cycles) \\
+A4 & Actuator domain & $O \in [0, 100]\%$, heating only & Unidirectional SSR mains control \\
+A5 & Total heat capacity & $C_{\text{th}} = 850\,\text{J/K}$ & Typical 20\,L oven ($P_{\max}/C_{\text{th}} = 1.5\,^\circ\text{C/s}$) \\
+A6 & Convective loss coeff. & $h_c = 2.13\,\text{W/K}$ & Full-power steady limit $\approx 325\,^\circ\text{C}$ \\
+A7 & Radiative loss coeff. & $\varepsilon\sigma A = 5.33 \times 10^{-9}\,\text{W/K}^4$ & Half of total thermal loss at $325\,^\circ\text{C}$ \\
+A8 & Element, sensor, delay & See Table~\ref{tab:four_node_params} & Physical four-node estimates \\
+A9 & Reference profile & Sn63Pb37, peak $225\,^\circ\text{C}$, $10\,\text{s}$ hold & IPC limits, Table~\ref{tab:reflow_limits} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\noindent Specifically, the following structural assumptions govern the controller synthesis:
+\begin{enumerate}
+  \item Inside the switching window $W = 2\,\text{s}$, the thermal time constant satisfies $\tau \gg W$, justifying replacement of pulsed SSR power $P(t)$ by its window average $\bar{P} = P_{\max} O/100$ (proven in Lemma~\ref{lem:ripple}).
+  \item Within each linearised operating zone, deviations $\theta = T - T_0$ and $\mu = O - O_0$ around equilibrium $(T_0, O_0)$ obey the local FOPDT dynamics, while global heat losses $Q(T)$ are strictly increasing.
+  \item When actuator saturation occurs ($O = \text{sat}_{[0,100]}(v)$), conditional integration prevents excessive integral wind-up, allowing stability and unwinding bounds to be established rigorously.
+\end{enumerate}
+
+% >>> END INCLUDED FILE: chapters/ch3_problem_formulation.tex <<<
+
+
+% >>> BEGIN INCLUDED FILE: chapters/ch4_modelling_control.tex <<<
+\chapter{Mathematical Modelling and Controller Design}
+
+\section{Heater Power, Time-Proportional Control, and Four-Node Thermal Network}
+
+\subsection{Heater Power and Switching Ripple}
+
+With a nameplate rating $P_{\max} = 1280\,\text{W}$ on $230\,\text{V AC}$, the heating element resistance is
+\begin{equation}
+R = \frac{V^2}{P_{\text{rated}}} = \frac{230^2}{1280} = 41.3\,\Omega.
+\end{equation}
+The zero-cross SSR switches mains power either ON or OFF, $s(t) \in \{0,1\}$, and within each Time-Proportional Control (TPC) window of length $W = 2\,\text{s}$ ($2000\,\text{ms}$, aligned to $10\,\text{ms}$ half-cycles at $50\,\text{Hz}$), the heater ON-time is $t_{\text{on}} = W O / 100$ for controller output $O \in [0, 100]\%$. Hence the instantaneous and window-averaged electrical powers are
+\begin{equation}
+P(t) = \frac{V^2}{R}\,s(t), \qquad \bar{P} = \frac{1}{W}\int_{kW}^{(k+1)W} P(t)\,dt = P_{\max}\,\frac{O}{100}.
+\label{eq:avg_power}
+\end{equation}
+
+\begin{lemma}[Switching ripple]
+\label{lem:ripple}
+With duty $d = O/100$, the chamber-temperature ripple caused by TPC switching satisfies
+\begin{equation}
+\Delta T_{\text{ripple}} \le \frac{P_{\max} W}{C_{\text{th}}}\,d(1-d) \le \frac{1280 \times 2}{850} \cdot \frac{1}{4} = 0.75\,^\circ\text{C}.
+\label{eq:ripple}
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Relative to the window-average trajectory, the chamber gains heat at the excess rate $(1-d)P_{\max}/C_{\text{th}}$ during the ON-interval $dW$, and loses it at $d\,P_{\max}/C_{\text{th}}$ during the OFF-interval $(1-d)W$. The peak-to-peak deviation is therefore $(1-d)P_{\max}dW/C_{\text{th}}$, which attains its maximum at $d = \frac{1}{2}$.
+\end{proof}
+
+Because $0.75\,^\circ\text{C}$ corresponds to only three MAX31855 ADC quantisation steps ($0.25\,^\circ\text{C}$ resolution), replacing the pulsed power $P(t)$ by its continuous average $\bar{P}$ in the thermal ODEs is well justified.
+
+\subsection{Four-Node Energy-Balance Model}
+
+Let $T_e$, $T$, $T_b$, and $T_m$ denote the temperatures of the heating element, oven chamber, PCB load, and measured thermocouple bead, respectively. Writing \emph{stored power = power in $-$ power out} for each node yields the coupled energy-balance equations:
+\begin{align}
+C_e \dot{T}_e &= P_{\max}\,\frac{O(t)}{100} - G_e (T_e - T), \label{eq:node_elem} \\
+C_o \dot{T}   &= G_e (T_e - T) - Q(T) - G_b (T - T_b), \label{eq:node_cham} \\
+C_b \dot{T}_b &= G_b (T - T_b), \label{eq:node_pcb} \\
+\tau_{tc} \dot{T}_m &= T(t - \theta_a) - T_m, \label{eq:node_tc}
+\end{align}
+where the total heat loss $Q(T)$ to the ambient room incorporates both linear convection and $T^4$ thermal radiation:
+\begin{equation}
+Q(T) = h_c (T - T_{\text{amb}}) + \varepsilon \sigma A \left[(T + 273.15)^4 - (T_{\text{amb}} + 273.15)^4\right].
+\label{eq:heat_loss}
+\end{equation}
+
+Table~\ref{tab:four_node_params} lists the nominal physical parameters of the four-node network prior to hardware calibration, and Table~\ref{tab:symbols} summarises all model and controller symbols.
+
+\begin{table}[htbp]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\caption{Parameters of the four-node thermal network (assumed nominal baseline)}
+\label{tab:four_node_params}
+\begin{tabularx}{\textwidth}{@{}lllX@{}}
+\toprule
+\textbf{Parameter} & \textbf{Symbol} & \textbf{Value} & \textbf{Physical basis} \\
+\midrule
+Element heat capacity        & $C_e$       & $200\,\text{J/K}$   & $\approx 0.4\,\text{kg}$ steel/NiCr sheath \\
+Element--chamber conductance & $G_e$       & $8.5\,\text{W/K}$   & Element $\approx 150\,^\circ\text{C}$ above chamber at full power \\
+Chamber heat capacity        & $C_o$       & $650\,\text{J/K}$   & $C_e + C_o = C_{\text{th}} = 850\,\text{J/K}$ \\
+PCB heat capacity            & $C_b$       & $40\,\text{J/K}$    & $100\,\text{cm}^2 \times 1.6\,\text{mm}$ FR-4 board + components \\
+Chamber--PCB conductance     & $G_b$       & $0.35\,\text{W/K}$  & PCB thermal lag $C_b/G_b = 113\,\text{s}$ \\
+Thermocouple lag             & $\tau_{tc}$ & $4\,\text{s}$       & Exposed Type-K bead \\
+Air transport delay          & $\theta_a$  & $2.5\,\text{s}$     & Natural/forced convection transit from element to probe \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Symbols used in the thermal model and controller}
+\label{tab:symbols}
+\begin{tabularx}{\textwidth}{@{}lXl@{}}
+\toprule
+\textbf{Symbol} & \textbf{Meaning} & \textbf{Unit} \\
+\midrule
+$T, T_{\text{amb}}, T_{\text{sp}}$ & Chamber, ambient ($25\,^\circ\text{C}$), and set-point temperature & $^\circ\text{C}$ \\
+$C_{\text{th}}$ & Effective chamber + element thermal capacitance ($850\,\text{J/K}$) & $\text{J/K}$ \\
+$P_{\max}$ & Maximum heater power ($1280\,\text{W}$ at $230\,\text{V AC}$) & $\text{W}$ \\
+$h(T_0)$ & Local incremental heat-loss slope at operating point $T_0$ & $\text{W/K}$ \\
+$K, \tau, L$ & Local FOPDT DC gain ($^\circ\text{C}/\%$), time constant ($\text{s}$), dead time ($\text{s}$) & -- \\
+$O, u_{\text{ff}}$ & Clamped SSR duty $[0, 100]\%$ and feedforward command & $\%$ \\
+$\alpha = 1/\tau$ & Effective cooling coefficient ($h(T_0)/C_{\text{th}}$) & $\text{s}^{-1}$ \\
+$\beta = P_{\max}/(100\,C_{\text{th}})$ & Operating-point-invariant heater gain ($0.01506$) & $^\circ\text{C}/(\text{s}\cdot\%)$ \\
+$e = T_{\text{sp}} - T$ & Tracking error & $^\circ\text{C}$ \\
+$\eta, \delta = -\dot{T}$ & Integral error state ($^\circ\text{C}\cdot\text{s}$) and derivative-on-measurement ($^\circ\text{C/s}$) & -- \\
+$K_p, K_i, K_d$ & Proportional, integral, and derivative PID gains & $\%$ units \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Basic Passivity Property.} The right-hand sides of~\eqref{eq:node_elem}--\eqref{eq:node_tc} are locally Lipschitz, ensuring existence and uniqueness of trajectories. Summing~\eqref{eq:node_elem}--\eqref{eq:node_pcb} with total stored thermal energy $E = C_e T_e + C_o T + C_b T_b$ gives
+\begin{equation}
+\dot{E} = P_{\max}\frac{O}{100} - Q(T),
+\label{eq:passivity}
+\end{equation}
+showing that the oven is strictly passive: only room heat loss $Q(T)$ dissipates energy. Since $Q(T)$ is strictly increasing, the unforced state ($O = 0$, all nodes at $T_{\text{amb}}$) is globally asymptotically stable.
+
+\section{Reduction to First-Order Plus Dead-Time (FOPDT) Model}
+
+Linearising~\eqref{eq:node_elem}--\eqref{eq:node_tc} around $200\,^\circ\text{C}$ reveals four distinct thermal modes with time constants $4.0\,\text{s}$ (thermocouple sensor), $17.4\,\text{s}$ (heating element), $105\,\text{s}$ (PCB load), and $218\,\text{s}$ (chamber):
+\begin{enumerate}
+  \item \emph{PCB pole--zero near-cancellation:} Because the PCB stores only $C_b/C_{\text{th}} = 4.7\%$ of the total thermal capacity, its pole is nearly cancelled by a nearby zero, altering the measured chamber step response by at most $1.4\%$.
+  \item \emph{Skogestad's half-rule reduction~\cite{skogestad2003}:} Combining the slow chamber pole $\tau_1$, the secondary element pole $\tau_2$, sensor lag $\tau_{tc}$, and transport delay $\theta_a$ gives the FOPDT transfer model:
+  \begin{equation}
+  \frac{K\,e^{-\theta_a s}}{(\tau_1 s + 1)(\tau_2 s + 1)(\tau_{tc} s + 1)} \approx \frac{K\,e^{-L s}}{\tau s + 1}, \qquad \tau \approx \tau_1 + \frac{\tau_2}{2}, \quad L \approx \theta_a + \frac{\tau_2}{2} + \tau_{tc}.
+  \label{eq:half_rule}
+  \end{equation}
+\end{enumerate}
+
+A least-squares fit to the full four-node step response across operating temperatures produces Table~\ref{tab:fopdt_fit}. Notice that the dead time remains essentially constant near $20.5\,\text{s}$, so $L = 20\,\text{s}$ is adopted across all heating zones, while the one-node value $\tau = C_{\text{th}}/h$ is $7\text{--}9\%$ smaller than the full fit---making the resulting proportional gain conservative since $K_p \propto \tau$ and $K_i$ is independent of $\tau$.
+
+\begin{table}[htbp]
+\centering
+\caption{Least-squares FOPDT fits of the four-node thermal step response}
+\label{tab:fopdt_fit}
+\begin{tabular}{@{}ccccc@{}}
+\toprule
+\textbf{Operating point} & $K$ ($^\circ\text{C}/\%$) & $\tau$ fit ($\text{s}$) & $L$ fit ($\text{s}$) & $\tau = C_{\text{th}}/h$ ($\text{s}$) \\
+\midrule
+$90\,^\circ\text{C}$  & $4.06$ & $291$ & $20.6$ & $270$ \\
+$160\,^\circ\text{C}$ & $3.31$ & $239$ & $20.5$ & $220$ \\
+$200\,^\circ\text{C}$ & $2.92$ & $212$ & $20.4$ & $194$ \\
+$225\,^\circ\text{C}$ & $2.68$ & $196$ & $20.4$ & $178$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The reduced nonlinear FOPDT tuning plant is therefore
+\begin{equation}
+C_{\text{th}}\dot{T} = P_{\max}\frac{O(t - L)}{100} - Q(T), \qquad C_{\text{th}} = 850\,\text{J/K}, \quad L = 20\,\text{s}.
+\label{eq:fopdt_nonlinear}
+\end{equation}
+
+\subsection{Equilibrium, Linearisation, and Operating-Point Invariance}
+
+Holding a steady chamber temperature $T_0$ requires an equilibrium duty
+\begin{equation}
+O_0 = \frac{100\,Q(T_0)}{P_{\max}}, \qquad \text{feasible iff } Q(T_0) \le P_{\max} \; (T_0 \le 325\,^\circ\text{C}).
+\label{eq:equil_duty}
+\end{equation}
+Defining deviations $\theta = T - T_0$, $\mu = O - O_0$, and approximating $Q(T) \approx Q(T_0) + h(T_0)\theta$ via the local incremental loss slope
+\begin{equation}
+h(T_0) = \left.\frac{dQ}{dT}\right|_{T_0} = h_c + 4\varepsilon\sigma A (T_0 + 273.15)^3,
+\label{eq:local_h}
+\end{equation}
+substituting into~\eqref{eq:fopdt_nonlinear} and dividing by $h(T_0)$ yields the linearised zone model:
+\begin{equation}
+\tau \dot{\theta} + \theta = K\,\mu(t - L), \qquad K = \frac{P_{\max}}{100\,h(T_0)}, \quad \tau = \frac{C_{\text{th}}}{h(T_0)}, \quad G(s) = \frac{\Theta(s)}{M(s)} = \frac{K\,e^{-L s}}{\tau s + 1}.
+\label{eq:fopdt_tf}
+\end{equation}
+
+\begin{lemma}[Invariance of $\beta$]
+\label{lem:beta_inv}
+The ratio of plant DC gain to time constant is strictly independent of the operating temperature $T_0$:
+\begin{equation}
+\beta = \frac{K}{\tau} = \frac{P_{\max}}{100\,C_{\text{th}}} = \frac{1280}{85\,000} = 0.01506\,^\circ\text{C}/(\text{s}\cdot\%).
+\label{eq:beta_inv}
+\end{equation}
+\end{lemma}
+\begin{proof}
+$K/\tau = \big(P_{\max}/(100h)\big)/\big(C_{\text{th}}/h\big) = P_{\max}/(100 C_{\text{th}})$; $h(T_0)$ cancels identically.
+\end{proof}
+
+Consequently, for crossover frequencies $\omega \gg 1/\tau$, the plant exhibits the same high-frequency asymptote $G(j\omega) \approx \beta e^{-j\omega L}/(j\omega)$ across all heating zones, explaining why derivative and proportional gains remain virtually invariant with temperature.
+
+\subsection{Discrete-Time ZOH Model and Local Zone Plants}
+
+With zero-order hold and firmware sampling period $T_s = 1\,\text{s}$,~\eqref{eq:fopdt_tf} discretises exactly as
+\begin{equation}
+\theta[k+1] = a\,\theta[k] + b\,\mu[k-d], \qquad a = e^{-T_s/\tau}, \quad b = K(1 - a) \approx 0.0150, \quad d = \frac{L}{T_s} = 20,
+\label{eq:zoh_model}
+\end{equation}
+giving $G(z) = b\,z^{-(d+1)}/(1 - a z^{-1})$. Table~\ref{tab:local_plants} compiles the linearised plant parameters across the five reflow zones, where $\dot{T}_{\max}(T_0) = (P_{\max} - Q(T_0))/C_{\text{th}}$ denotes the maximum physically achievable heating rate.
+
+\begin{table}[htbp]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\caption{Local FOPDT plant parameters linearised at the midpoint of each reflow zone}
+\label{tab:local_plants}
+\begin{tabular}{@{}llccccccc@{}}
+\toprule
+\textbf{Zone} & \textbf{Range ($^\circ\text{C}$)} & $T_0$ ($^\circ\text{C}$) & $h$ ($\text{W/K}$) & $K$ ($^\circ\text{C}/\%$) & $\tau$ ($\text{s}$) & $O_0$ ($\%$) & $\dot{T}_{\max}$ ($^\circ\text{C/s}$) & $a$ \\
+\midrule
+1 Preheat     & $25\text{--}150$  & $90$  & $3.15$ & $4.062$ & $269.8$ & $14.8$ & $1.28$  & $0.99630$ \\
+2 Soak        & $150\text{--}170$ & $160$ & $3.86$ & $3.314$ & $220.1$ & $33.8$ & $1.00$  & $0.99547$ \\
+3 Reflow ramp & $170\text{--}225$ & $200$ & $4.39$ & $2.917$ & $193.7$ & $46.7$ & $0.80$  & $0.99485$ \\
+4 Peak dwell  & $225$             & $225$ & $4.77$ & $2.686$ & $178.4$ & $55.6$ & $0.67$  & $0.99441$ \\
+5 Cooling     & $225\text{--}25$  & --    & --     & --      & --      & $0$    & $-0.84$ & --        \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Analytical IMC PID Derivation and Selection of \texorpdfstring{$\lambda$}{lambda}}
+
+Applying Internal Model Control (IMC)~\cite{rivera1986} to $G(s) = K e^{-L s}/(\tau s + 1)$:
+\begin{enumerate}
+  \item \emph{Pad\'e approximation of dead time:} Replacing $e^{-L s} \approx (1 - \frac{L}{2}s)/(1 + \frac{L}{2}s)$ yields $\tilde{G}(s) = \frac{K(1 - \frac{L}{2}s)}{(\tau s + 1)(1 + \frac{L}{2}s)}$.
+  \item \emph{All-pass / minimum-phase factorisation:} Factor $\tilde{G} = G_+ G_-$ with non-invertible RHP zero $G_+(s) = 1 - \frac{L}{2}s$ and invertible factor $G_-(s) = \frac{K}{(\tau s + 1)(1 + \frac{L}{2}s)}$.
+  \item \emph{IMC filter:} Set $Q_{\text{IMC}}(s) = G_-^{-1}(s)\frac{1}{\lambda s + 1} = \frac{(\tau s + 1)(1 + \frac{L}{2}s)}{K(\lambda s + 1)}$, producing nominal first-order closed-loop response $T_{\text{cl}}(s) = \frac{1 - \frac{L}{2}s}{\lambda s + 1}$ with $T_{\text{cl}}(0) = 1$.
+  \item \emph{Equivalent unity-feedback controller:} $C(s) = \frac{Q_{\text{IMC}}}{1 - \tilde{G}Q_{\text{IMC}}} = \frac{(\tau s + 1)(1 + \frac{L}{2}s)}{K(\lambda + L/2)s}$.
+  \item \emph{Exact PID coefficient matching:} Expanding the numerator against $C(s) = K_p + \frac{K_i}{s} + K_d s$ yields:
+  \begin{equation}
+  K_p = \frac{\tau + L/2}{K(\lambda + L/2)}, \qquad K_i = \frac{1}{K(\lambda + L/2)}, \qquad K_d = \frac{\tau L}{2K(\lambda + L/2)},
+  \label{eq:imc_gains}
+  \end{equation}
+  with equivalent time constants $T_i = K_p/K_i = \tau + L/2$ and $T_d = K_d/K_p = \tau L/(2\tau + L)$.
+  \item \emph{Practical derivative filtering:} To avoid amplifying $0.25\,^\circ\text{C}$ MAX31855 quantisation steps, the derivative path is filtered as $\frac{K_d s}{T_f s + 1}$ with $T_f = T_d / 3 \approx 3.2\,\text{s}$, reducing phase margin by less than $1^\circ$.
+\end{enumerate}
+
+\subsection{Closed-Form Robustness Margins and Selection of \texorpdfstring{$\lambda = 30\,\text{s}$}{lambda = 30 s}}
+
+Substituting~\eqref{eq:imc_gains} into the exact plant cancels the pole at $s = -1/\tau$, leaving the exact loop transfer function
+\begin{equation}
+\mathcal{L}(s) = C(s)G(s) = \frac{\left(1 + \frac{L}{2}s\right) e^{-L s}}{\left(\lambda + \frac{L}{2}\right) s}.
+\label{eq:loop_tf}
+\end{equation}
+Setting $|\mathcal{L}(j\omega_c)| = 1$ gives the unique gain crossover frequency
+\begin{equation}
+\omega_c(\lambda) = \frac{1}{\sqrt{\lambda(\lambda + L)}}.
+\label{eq:omega_c}
+\end{equation}
+Including the ZOH sample delay ($T_s/2 = 0.5\,\text{s}$) and TPC switching-window half-delay ($W/2 = 1.0\,\text{s}$) yields total effective delay $L_{\text{tot}} = L + T_s/2 + W/2 = 21.5\,\text{s}$, from which the exact closed-form phase margin and gain margin are
+\begin{equation}
+\text{PM}(\lambda) = 90^\circ + \arctan\!\left(\frac{\omega_c L}{2}\right) - \omega_c L_{\text{tot}} \cdot \frac{180^\circ}{\pi}, \qquad \text{GM}(\lambda) = \frac{(\lambda + L/2)\omega_{180}}{\sqrt{1 + (\omega_{180} L/2)^2}},
+\label{eq:margins}
+\end{equation}
+where $\omega_{180} = 0.1123\,\text{rad/s}$ solves $\arctan(\omega L/2) - \omega L_{\text{tot}} = -\pi/2$ independently of $\lambda$. Because $\text{GM}(\lambda)$, $\text{PM}(\lambda)$, and delay margin $\Delta L = \text{PM}/\omega_c$ increase monotonically with $\lambda$, Table~\ref{tab:lambda_sweep} evaluates candidate $\lambda$ values against four design requirements (including a worst-case mismatched plant with $C_{\text{th}} = 600\,\text{J/K}$, $\beta +42\%$, and doubled dead time $L = 40\,\text{s}$):
+\begin{itemize}
+  \item \textbf{R1:} Nominal $\text{PM} \ge 60^\circ \implies \lambda \ge 15\,\text{s}$;
+  \item \textbf{R2:} Stable if dead time doubles ($\Delta L \ge L$) $\implies \lambda \ge 15\,\text{s}$;
+  \item \textbf{R3:} Stable under worst-case plant mismatch ($\beta +42\%, L = 40\,\text{s}$) $\implies \lambda > 25\,\text{s}$;
+  \item \textbf{R4:} Peak sensitivity $M_s \le 1.7$ (within {\AA}str\"om--H\"agglund $1.4\text{--}2.0$ range~\cite{astrom2006}) $\implies \lambda \ge 30\,\text{s}$.
+\end{itemize}
+Requirements R3 and R4 are binding, uniquely selecting $\lambda = 30\,\text{s} \approx 1.5 L$, which gives $\omega_c = 0.0258\,\text{rad/s}$, $\text{PM} = 72.7^\circ$, $\text{GM} = 2.99$, and $\Delta L = 49.1\,\text{s}$ (contrast with Ziegler--Nichols~\cite{ziegler1942}: $K_p = 4.0, K_i = 0.1, K_d = 40$, yielding $\text{PM} = 20.7^\circ$, $\text{GM} = 1.13$, and $M_s = 8.8$).
+
+\begin{table}[htbp]
+\centering
+\caption{Closed-form IMC stability margins across $\lambda$ ($K=3, \tau=200\,\text{s}, L=20\,\text{s}$); worst plant is $C_{\text{th}} = 600\,\text{J/K}$ ($\beta +42\%$) with $L=40\,\text{s}$}
+\label{tab:lambda_sweep}
+\begin{tabular}{@{}ccccccccc@{}}
+\toprule
+$\lambda$ ($\text{s}$) & $\omega_c$ ($\text{rad/s}$) & $\text{PM}$ & $\text{GM}$ & $\Delta L$ ($\text{s}$) & $K_p$ & $K_i$ & $K_d$ & $\text{PM}$ (worst plant) \\
+\midrule
+$10$ & $0.0577$ & $48.9^\circ$ & $1.49$ & $14.8$ & $3.50$ & $0.0167$ & $33.3$ & unstable \\
+$15$ & $0.0436$ & $59.8^\circ$ & $1.87$ & $23.9$ & $2.80$ & $0.0133$ & $26.7$ & unstable \\
+$20$ & $0.0354$ & $65.9^\circ$ & $2.24$ & $32.5$ & $2.33$ & $0.0111$ & $22.2$ & $-24.1^\circ$ \\
+$25$ & $0.0298$ & $69.9^\circ$ & $2.61$ & $40.9$ & $2.00$ & $0.0095$ & $19.0$ & $0.0^\circ$ \\
+\textbf{30} & \textbf{0.0258} & $\mathbf{72.7^\circ}$ & \textbf{2.99} & \textbf{49.1} & \textbf{1.75} & \textbf{0.0083} & \textbf{16.7} & $\mathbf{15.0^\circ}$ \\
+$35$ & $0.0228$ & $74.8^\circ$ & $3.36$ & $57.3$ & $1.56$ & $0.0074$ & $14.8$ & $25.3^\circ$ \\
+$40$ & $0.0204$ & $76.4^\circ$ & $3.73$ & $65.3$ & $1.40$ & $0.0067$ & $13.3$ & -- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Exact Zone-Scheduled PID Gains}
+
+Substituting $K = \beta\tau$ (Lemma~\ref{lem:beta_inv}) into~\eqref{eq:imc_gains} reveals how each gain scales across zones:
+\begin{equation}
+K_p = \frac{1}{\beta(\lambda + L/2)} + \frac{L}{2 K(\lambda + L/2)}, \qquad K_i = \frac{h(T_0)}{\beta C_{\text{th}}(\lambda + L/2)}, \qquad K_d = \frac{L}{2\beta(\lambda + L/2)}.
+\label{eq:zone_scaling}
+\end{equation}
+Remarkably, $K_d$ is strictly identical in every heating zone, $K_p$ varies by under $2\%$ (the second term contributes less than $6\%$), and $K_i$ increases proportionally to $h(T_0)$ to compensate growing radiative losses. With $\lambda = 30\,\text{s}$ and $L = 20\,\text{s}$, $\lambda + L/2 = 40\,\text{s}$ across all zones, giving the exact gains in Table~\ref{tab:zone_gains}:
+\begin{itemize}
+  \item \textbf{Zone 1 --- Preheat ($25\text{--}150\,^\circ\text{C}$, $T_0 = 90\,^\circ\text{C}$):} $K = 4.062$, $\tau = 269.8$, $K(\lambda + L/2) = 162.5 \implies K_p = 1.722$, $K_i = 0.00615$, $K_d = 16.6$ ($T_i = 280\,\text{s}$, $T_d = 9.64\,\text{s}$, $\text{PM} = 72.0^\circ$, $\text{GM} = 2.54$).
+  \item \textbf{Zone 2 --- Soak ($150\text{--}170\,^\circ\text{C}$, $T_0 = 160\,^\circ\text{C}$):} $K = 3.314$, $\tau = 220.1$, $K(\lambda + L/2) = 132.6 \implies K_p = 1.736$, $K_i = 0.00754$, $K_d = 16.6$ ($T_i = 230\,\text{s}$, $T_d = 9.57\,\text{s}$, $\text{PM} = 72.1^\circ$, $\text{GM} = 2.54$).
+  \item \textbf{Zone 3 --- Reflow Ramp ($170\text{--}225\,^\circ\text{C}$, $T_0 = 200\,^\circ\text{C}$):} $K = 2.917$, $\tau = 193.7$, $K(\lambda + L/2) = 116.7 \implies K_p = 1.746$, $K_i = 0.00857$, $K_d = 16.6$ ($T_i = 204\,\text{s}$, $T_d = 9.51\,\text{s}$, $\text{PM} = 72.1^\circ$, $\text{GM} = 2.54$).
+  \item \textbf{Zone 4 --- Peak Dwell ($225\,^\circ\text{C}$):} $K = 2.686$, $\tau = 178.4$, $K(\lambda + L/2) = 107.4 \implies K_p = 1.753$, $K_i = 0.00931$, $K_d = 16.6$ ($T_i = 188\,\text{s}$, $T_d = 9.47\,\text{s}$, $\text{PM} = 72.1^\circ$, $\text{GM} = 2.54$).
+  \item \textbf{Zone 5 --- Cooling ($225\text{--}25\,^\circ\text{C}$):} The only admissible heating command is $O = 0\%$, so $K_p = K_i = K_d = 0$ and $\eta$ is reset. Passive loss $C_{\text{th}}\dot{T} = -Q(T)$ cools at $-0.84\,^\circ\text{C/s}$ at $225\,^\circ\text{C}$ and $-0.62\,^\circ\text{C/s}$ at $183\,^\circ\text{C}$, safely within the $6\,^\circ\text{C/s}$ IPC cool-down bound.
+\end{itemize}
+
+\begin{table}[htbp]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\caption{Exact IMC zone-wise PID gains ($\lambda = 30\,\text{s}$, $T_f = T_d/3$). Firmware units: multiply $K_p, K_i, K_d$ by $20$ for output in $\text{ms}$ within a $2000\,\text{ms}$ TPC window}
+\label{tab:zone_gains}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+\textbf{Zone} & $K_p$ ($\%/^\circ\text{C}$) & $K_i$ ($\%/(^\circ\text{C}\cdot\text{s})$) & $K_d$ ($\%\cdot\text{s}/^\circ\text{C}$) & $T_i$ ($\text{s}$) & $T_d$ ($\text{s}$) & $\text{PM}$ / $\text{GM}$ \\
+\midrule
+1 Preheat     & $1.722$ & $0.00615$ & $16.6$ & $280$ & $9.64$ & $72.0^\circ$ / $2.54$ \\
+2 Soak        & $1.736$ & $0.00754$ & $16.6$ & $230$ & $9.57$ & $72.1^\circ$ / $2.54$ \\
+3 Reflow ramp & $1.746$ & $0.00857$ & $16.6$ & $204$ & $9.51$ & $72.1^\circ$ / $2.54$ \\
+4 Peak dwell  & $1.753$ & $0.00931$ & $16.6$ & $188$ & $9.47$ & $72.1^\circ$ / $2.54$ \\
+5 Cooling     & $0$     & $0$       & $0$    & --    & --     & heater off ($O=0\%$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Checked at both edges of every zone, the phase margin stays tightly bounded between $70.8^\circ$ and $73.6^\circ$.
+
+\section{Closed-Loop Stability: Nyquist Delay Margins and Lyapunov Analysis}
+
+\begin{theorem}[Nyquist dead-time stability]
+\label{thm:nyquist}
+With total loop delay $L_{\text{tot}} = L + T_s/2 + W/2 = 21.5\,\text{s}$, the closed loop formed by $\mathcal{L}(s) = C(s)G(s)$ is internally stable if and only if $\text{PM}(\lambda) > 0$. For $\lambda = 30\,\text{s}$, $\omega_c = 0.0258\,\text{rad/s}$, $\text{PM} = 72.7^\circ$, and the tolerable unmodelled delay margin is $\Delta L = \text{PM}/\omega_c = 49.1\,\text{s}$.
+\end{theorem}
+
+\begin{proof}
+$\mathcal{L}(s)$ has no open-RHP poles (only a simple integrator at $s=0$). Because $|\mathcal{L}(j\omega)| = \frac{\sqrt{\omega^{-2} + L^2/4}}{\lambda + L/2}$ decreases strictly with $\omega$, the Nyquist locus crosses the unit circle once at $\omega_c$. Hence it avoids encircling $-1$ if and only if $\angle\mathcal{L}(j\omega_c) > -180^\circ$, i.e.\ $\text{PM} > 0$. Furthermore, $\mathcal{L}(s)$ is Type~1, giving velocity constant $K_v = \lim_{s\to 0} s\mathcal{L}(s) = K K_i = \frac{1}{\lambda + L/2} = 0.025\,\text{s}^{-1}$, zero steady-state error to constant set points and disturbances, and lag $e_{\text{ss}} = \dot{r}/K_v$ on ramps (motivating the feedforward term in Section~\ref{sec:feedforward}).
+\end{proof}
+
+\begin{theorem}[Lyapunov stability of inner-loop error dynamics]
+\label{thm:lyapunov}
+Consider the nominal lumped error dynamics $\dot{e} = -\alpha e - \beta O + d_0$ ($d_0 = \alpha(T_{\text{sp}} - T_{\text{amb}})$) under the PID law $O = K_p e + K_i\eta + K_d\delta$ ($\dot{\eta} = e$, $\delta = \dot{e}$ for constant $T_{\text{sp}}$) with $\beta > 0$, $\alpha \ge 0$, $K_p > 0$, $K_i > 0$, and $K_d > -1/\beta$. Defining $A = \frac{\alpha + \beta K_p}{1 + \beta K_d} > 0$, $C = \frac{\beta K_i}{1 + \beta K_d} > 0$, and shifted integral state $\tilde{\eta} = \eta - \frac{d_0}{\beta K_i}$ (derived in Appendix~A), the closed-loop equilibrium $(e,\tilde{\eta}) = (0,0)$ is globally asymptotically stable.
+\end{theorem}
+
+\begin{proof}
+Select the quadratic Lyapunov candidate
+\begin{equation}
+V(e, \tilde{\eta}) = \frac{1}{2}e^2 + \frac{1}{2}C\,\tilde{\eta}^2,
+\label{eq:lyap_cand}
+\end{equation}
+which is positive definite and radially unbounded for all $C > 0$. Differentiating along trajectories $\dot{\tilde{\eta}} = e$, $\dot{e} = -A e - C\tilde{\eta}$ cancels the $e\tilde{\eta}$ cross term identically:
+\begin{equation}
+\dot{V} = e\dot{e} + C\tilde{\eta}\dot{\tilde{\eta}} = -A e^2 \le 0.
+\label{eq:lyap_dot}
+\end{equation}
+On the invariant set $\{\dot{V}=0\} = \{e=0\}$, $\dot{e} = 0 \implies C\tilde{\eta} = 0 \implies \tilde{\eta} = 0$. By LaSalle's invariance principle~\cite{khalil2002}, $(e,\tilde{\eta}) \to (0,0)$ globally. Because~\eqref{eq:lyap_cand} depends only on parameter signs, stability holds across all thermal uncertainties, while in Cooling ($O=0$), $V_{\text{cool}} = (T - T_{\text{amb}})^2$ satisfies $\dot{V}_{\text{cool}} = -2(T - T_{\text{amb}})Q(T)/C_{\text{th}} < 0$ for all $T \ne T_{\text{amb}}$.
+\end{proof}
+
+\section{Conditional-Integration Anti-Windup and Integrator Bounds}
+
+In a real heating-only oven, the SSR saturates at $O \in [0, 100]\%$. Writing the unsaturated control command including feedforward $u_{\text{ff}}$ and derivative-on-measurement $\delta = -\dot{T}$,
+\begin{equation}
+v = u_{\text{ff}} + K_p e + K_i \eta + K_d \delta, \qquad O = \text{sat}_{[0,100]}(v),
+\label{eq:aw_law}
+\end{equation}
+the controller gates the integrator via conditional integration:
+\begin{equation}
+\dot{\eta} = \sigma(e, v)\,e, \qquad
+\sigma(e, v) =
+\begin{cases}
+0, & \text{if } (v \ge 100 \text{ and } e > 0) \text{ or } (v \le 0 \text{ and } e < 0), \\
+1, & \text{otherwise.}
+\end{cases}
+\label{eq:cond_int}
+\end{equation}
+
+Let $D = K_d \sup_t |\dot{T}(t)| \le K_d \max\!\big(\beta\cdot 100,\, Q(T_{\max})/C_{\text{th}}\big)$ bound the derivative kick-suppression magnitude.
+
+\begin{theorem}[Formal integrator bound]
+\label{thm:int_bound}
+If $K_i > 0$, $u_{\text{ff}} \in [0, 100]$, and $\eta(0) = 0$, then for all $t \ge 0$,
+\begin{equation}
+-(100 + D) \le K_i \eta(t) \le 100 + D.
+\label{eq:int_bound}
+\end{equation}
+Without feedforward ($u_{\text{ff}} = 0$), the lower bound tightens to $-D$.
+\end{theorem}
+
+\begin{proof}
+The full proof by contradiction is provided in Appendix~A. Briefly, $\eta$ can increase only when $\sigma = 1$ and $e > 0$, which requires $v < 100$, i.e.\ $K_i\eta < 100 - u_{\text{ff}} - K_p e - K_d\delta < 100 + D$; the symmetric argument at $v > 0$ establishes the lower bound.
+\end{proof}
+
+\begin{corollary}[Bounded unwinding time]
+\label{cor:unwind}
+When the error reverses sign, the excess stored integral charge is at most $100 + D - O_0$ and discharges at rate $K_i|e|$, giving unwinding time
+\begin{equation}
+t_{\text{unwind}} \le \frac{100 + D - O_0}{K_i |e|},
+\label{eq:t_unwind}
+\end{equation}
+completely independent of how long the actuator remained saturated.
+\end{corollary}
+
+For our design, $D = 16.6 \times 1.5 \approx 25\%$, so $K_i\eta \le 125\%$ at all times. Unlike the simplified fixed-derivative bound $0 \le \eta \le O_{\max}/K_i$ used in standalone tracking checks (for $K_d = 0, u_{\text{ff}} = 0$), Theorem~\ref{thm:int_bound} holds generally for arbitrary derivative action and feedforward. In the FLUXION firmware (\texttt{ZonePID.cpp} and \texttt{Reflow\_Controller.ino}),~\eqref{eq:cond_int} is reinforced by three protective layers: integration separation ($K_i = 0$ during large-error ramp-up or overshoot braking), conditional integration clamping on candidate saturation, and a hard ceiling $|\eta| \le O_{\max}/K_i$.
+
+\section{Feedforward Compensation and Bumpless Zone Switching}
+\label{sec:feedforward}
+
+\subsection{Dead-Time-Compensated Feedforward and Feasibility}
+
+Because a Type-1 feedback loop lags a $0.6\,^\circ\text{C/s}$ ramp by $e_{\text{ss}} = \dot{r}/K_v = 24\,^\circ\text{C}$, the controller augments feedback with nominal feedforward one dead time $L$ ahead of the target trajectory $r(t)$:
+\begin{equation}
+u_{\text{ff}}(t) = \frac{100}{P_{\max}}\left[Q\big(r(t+L)\big) + C_{\text{th}}\dot{r}(t+L)\right].
+\label{eq:ff_law}
+\end{equation}
+
+\begin{theorem}[Exact tracking on nominal plant]
+\label{thm:ff_track}
+If the oven obeys~\eqref{eq:fopdt_nonlinear} and $0 \le u_{\text{ff}}(t) \le 100$ for all $t$, then the tracking deviation $x = T - r$ satisfies $|x(t)| \le |x(0)| e^{-h_c t / C_{\text{th}}} \to 0$.
+\end{theorem}
+\begin{proof}
+Substituting $u_{\text{ff}}$ yields $C_{\text{th}}\dot{x} = -[Q(T) - Q(r)] = -h(\xi)x$ by the mean value theorem with $h(\xi) \ge h_c > 0$, so $\frac{d}{dt}(x^2) \le -\frac{2h_c}{C_{\text{th}}} x^2$.
+\end{proof}
+
+A target profile $r(t)$ is feasible ($0 \le u_{\text{ff}} \le 100$) if and only if $-Q(r)/C_{\text{th}} \le \dot{r}(t) \le (P_{\max} - Q(r))/C_{\text{th}}$. The design profile ($1.0\,^\circ\text{C/s}$ to $100\,^\circ\text{C}$, $0.71\,^\circ\text{C/s}$ to $150\,^\circ\text{C}$, $0.22\,^\circ\text{C/s}$ soak to $170\,^\circ\text{C}$, $0.60\,^\circ\text{C/s}$ to $225\,^\circ\text{C}$, hold $10\,\text{s}$) satisfies this bound in every segment (compare $\dot{T}_{\max}$ in Table~\ref{tab:local_plants}).
+
+\subsection{Bumpless Zone Switching}
+
+Resetting $\eta = 0$ at every waypoint transition discards the steady holding duty $O_0 = 15\text{--}56\%$ accumulated by the integrator, causing a momentary drop in oven power and temperature sag. Instead, when switching between active heating zones (Zones~1--4), bumpless switching maintains continuous controller output $v$:
+
+\begin{theorem}[Bumpless integral state transfer]
+\label{thm:bumpless}
+At a transition between two active zones with gains $(K_{p,\text{old}}, K_{i,\text{old}}, K_{d,\text{old}})$ and $(K_{p,\text{new}}, K_{i,\text{new}}, K_{d,\text{new}})$, setting
+\begin{equation}
+\eta_{\text{new}} = \frac{K_{i,\text{old}}}{K_{i,\text{new}}}\,\eta_{\text{old}} + \frac{(K_{p,\text{old}} - K_{p,\text{new}})\,e + (K_{d,\text{old}} - K_{d,\text{new}})\,\delta}{K_{i,\text{new}}}
+\label{eq:bumpless}
+\end{equation}
+keeps $v = u_{\text{ff}} + K_p e + K_i\eta + K_d\delta$ continuous across the switch.
+\end{theorem}
+\begin{proof}
+Equating $v_{\text{old}} = v_{\text{new}}$ at the switching instant and solving for $\eta_{\text{new}}$ yields~\eqref{eq:bumpless} directly.
+\end{proof}
+
+Because $K_d = 16.6$ is identical across all heating zones and $K_p$ varies by less than $0.014$,~\eqref{eq:bumpless} reduces accurately to $K_{i,\text{new}}\eta_{\text{new}} = K_{i,\text{old}}\eta_{\text{old}}$: the stored steady holding duty is transferred seamlessly across Zones~1--4, while $\eta$ is reset to zero only upon entering Zone~5 (Cooling) or FAULT.
+
+\section{Deterministic Recipe Generation and FastAPI Profile Pipeline}
+
+To support board-specific reflow scheduling in software (within the backend and profile engine) without black-box machine-learning dependencies, the midsem proposal for an ML regression layer was replaced by a deterministic computer-vision and physics pipeline:
+\begin{enumerate}
+  \item \emph{Deterministic Geometry Analysis (\texttt{vision/detector.py}):} Classical OpenCV Canny edge detection and morphological contour extraction quantify PCB component coverage without neural weights.
+  \item \emph{Thermal Time-Constant Sizing (\texttt{thermal/heat\_transfer.py}):} Board area, thickness, copper factor, and component density determine effective PCB lag $\tau_{\text{pcb}}$.
+  \item \emph{Closed-Loop Validation (\texttt{profile\_engine/optimizer.py}):} Candidate five-stage profiles are simulated under the exact Zone-Scheduled Anti-Windup PID loop, checked against Table~\ref{tab:reflow_limits} tolerances, and transmitted to the ESP32 via \texttt{PROFILE,PYTHON\_PCB,\dots}.
+\end{enumerate}
+
+% >>> END INCLUDED FILE: chapters/ch4_modelling_control.tex <<<
+
+
+% >>> BEGIN INCLUDED FILE: chapters/ch5_implementation_verification.tex <<<
+\chapter{System Configuration, Implementation, and Verification}
+
+\section{Overall System Architecture}
+
+The FLUXION system separates high-voltage mains switching from low-voltage sensing, control, and supervisory monitoring. The power stage switches $230\,\text{V AC}$ mains energy through an optically isolated zero-cross SSR to the $1280\,\text{W}$ heating element, while the ESP32 DevKit V1 executes the $1\,\text{Hz}$ discrete-time Zone-Scheduled Anti-Windup PID control loop using MAX31855 thermocouple measurements. Users interact either locally through a $16\times 2$ I2C LCD and three push buttons or remotely through the Web Serial browser dashboards (\texttt{FLUXION.html} and \texttt{dashboard.html}) and optional FastAPI thermal backend. Fig.~\ref{fig:ctrl_loop} illustrates the closed-loop control structure including feedforward and conditional-integration anti-windup, and Fig.~\ref{fig:hw_blocks} shows the hardware interfaces.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+  block/.style={draw, rectangle, minimum height=9mm, minimum width=24mm, align=center, font=\small},
+  sum/.style={draw, circle, inner sep=1.5pt, minimum size=6mm, font=\small},
+  >=Latex
+]
+  \node (ref) {$T_{\text{sp}}$};
+  \node[sum, right=8mm of ref] (sum1) {};
+  \node[block, right=10mm of sum1] (pid) {Zone-PID\\+ Anti-Windup};
+  \node[block, above=7mm of pid] (sched) {Zone \& Gain\\Scheduler};
+  \node[block, right=10mm of pid] (tpc) {TPC +\\SSR ($W=2\text{s}$)};
+  \node[block, right=10mm of tpc] (oven) {Oven Plant\\$\frac{K e^{-L s}}{\tau s + 1}$};
+  \node[right=8mm of oven] (out) {$T$};
+  \node[above=6mm of oven] (tamb) {$T_{\text{amb}}$};
+  \node[block, below=9mm of tpc] (tc) {Type-K TC +\\MAX31855};
+
+  \draw[->] (ref) -- (sum1) node[pos=0.35,above]{\tiny $+$};
+  \draw[->] (sum1) -- node[above]{\small $e$} (pid);
+  \draw[->] (pid) -- node[above]{\small $O$} (tpc);
+  \draw[->] (tpc) -- (oven);
+  \draw[->] (oven) -- (out);
+  \draw[->] (tamb) -- (oven);
+  \draw[->] (sched) -- (pid);
+  \draw[->] (ref |- sched) -- (sched);
+  \draw[->] ($(oven.east)+(4mm,0)$) |- (tc.east);
+  \draw[->] (tc.west) -| node[pos=0.92,right]{\tiny $-$} (sum1.south);
+\end{tikzpicture}
+\caption{Closed-loop control structure with zone scheduling, anti-windup, and TPC actuation.}
+\label{fig:ctrl_loop}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+  blk/.style={draw, rectangle, minimum height=9mm, minimum width=28mm, align=center, font=\small},
+  >=Latex
+]
+  \node[blk] (esp) {ESP32 DevKit V1\\(Zone-PID + State Machine)};
+  \node[blk, above=9mm of esp] (ui) {FLUXION Dashboard\\(WebSerial + FastAPI)};
+  \node[blk, left=10mm of esp] (lcd) {$16\times 2$ I2C LCD\\+ 3 Push Buttons};
+  \node[blk, right=10mm of esp] (ssr) {Zero-Cross SSR\\(GPIO 4)};
+  \node[blk, right=10mm of ssr] (htr) {Oven Heater\\$1280\,\text{W}, 230\,\text{V AC}$};
+  \node[blk, below=9mm of esp] (max) {MAX31855\\SPI Module};
+  \node[blk, below=9mm of htr] (tc) {Type-K\\Thermocouple};
+
+  \draw[<->] (ui) -- node[right]{\tiny $115200$ baud} (esp);
+  \draw[<->] (lcd) -- node[above]{\tiny I2C/GPIO} (esp);
+  \draw[->] (esp) -- node[above]{\tiny TPC} (ssr);
+  \draw[->] (ssr) -- (htr);
+  \draw[<->] (tc) -- (max);
+  \draw[->] (max) -- node[right]{\tiny VSPI} (esp);
+\end{tikzpicture}
+\caption{Hardware block diagram of the smart reflow oven system.}
+\label{fig:hw_blocks}
+\end{figure}
+
+\section{Hardware Components, Pin Mapping, and Software Stack}
+
+Table~\ref{tab:components} lists the complete hardware bill of materials and GPIO assignments defined in the firmware configuration (\texttt{Config.h}). The software stack comprises:
+\begin{itemize}
+  \item \textbf{Embedded Firmware (\texttt{reflow\_oven/} \& \texttt{Reflow\_Controller.ino}):} Modular C++ implementation compiled via PlatformIO or Arduino IDE, implementing \texttt{ZonePIDController}, \texttt{StepTestIdentifier}, $12\,\text{s}$ hardware watchdog timer, MAX31855 fault detection, and 50\,Hz half-cycle TPC.
+  \item \textbf{Web Serial Dashboards (\texttt{FLUXION.html} \& \texttt{dashboard.html}):} Real-time Chart.js thermal \& duty plotting, Anti-Windup status banner ($\eta$, $O_{\text{raw}}$, $O_{\text{clamped}}$), Lyapunov margin verification, offline browser simulation mode, and full CSV telemetry export.
+  \item \textbf{FastAPI Deterministic Backend (\texttt{backend/main.py}):} Exposes \texttt{/}, \texttt{/health}, and \texttt{/analyze-pcb} using classical OpenCV contour geometry (\texttt{vision/detector.py}) and closed-loop Zone-PID simulation (\texttt{thermal/simulation.py}).
+\end{itemize}
+
+\begin{table}[htbp]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\caption{Hardware components and ESP32 pin mapping}
+\label{tab:components}
+\begin{tabularx}{\textwidth}{@{}cllX@{}}
+\toprule
+\textbf{S.\ No.} & \textbf{Component} & \textbf{Interface / Pin} & \textbf{Role} \\
+\midrule
+1 & ESP32 DevKit V1 & Main MCU & $1\,\text{Hz}$ Zone-PID, TPC, state machine, serial telemetry \\
+2 & Type-K thermocouple & Exposed bead & Chamber temperature measurement \\
+3 & MAX31855 SPI module & VSPI (CLK 18, CS 5, DO 19) & Cold-junction compensation \& fault bits \\
+4 & Solid-State Relay (SSR) & GPIO 4 (active HIGH) & Zero-cross mains switching ($W=2000\,\text{ms}$) \\
+5 & Heating element & $230\,\text{V AC}$, $1280\,\text{W}$ & Radiative/convective heat source ($R=41.3\,\Omega$) \\
+6 & $16\times 2$ I2C LCD & SDA 21, SCL 22 (\texttt{0x27}) & Local phase, set point, temp, and AW status \\
+7 & Push buttons (3) & GPIO 26, 27, 14 & Debounced START / ABORT / MODE selection \\
+8 & Cooling fan (optional) & GPIO 25 (25\,kHz LEDC PWM) & Controlled post-reflow cooldown assist \\
+9 & Repurposed toaster oven & Pigeon 20\,L OTG & Insulated thermal reflow chamber \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{SSR Rating and Mains Safety}
+
+At full heating load ($O = 100\%$), the rated steady AC current is $I = P_{\max}/V = 1280/230 \approx 5.57\,\text{A}$. To accommodate resistive heater cold-inrush current and elevated ambient temperatures near the enclosure, a zero-cross AC SSR rated for at least $25\text{--}40\,\text{A}$ mounted on an aluminium heatsink with thermal interface compound is specified. Within each $W = 2000\,\text{ms}$ TPC cycle ($200$ half-cycles at $50\,\text{Hz}$), \texttt{computeTpcOnTimeMs()} quantises $t_{\text{on}}$ to integer multiples of $10\,\text{ms}$ so that SSR switching coincides strictly with mains zero crossings, minimising conducted EMI. All mains conductors must remain physically segregated from low-voltage SPI/I2C wiring and protected by an inline mains fuse and mechanical cavity thermal cutoff.
+
+\section{Firmware State Machine and Anti-Windup Implementation}
+
+The firmware cycles through the state machine of Fig.~\ref{fig:state_machine}. On any MAX31855 fault (\texttt{TC\_OPEN}, \texttt{SHORT\_GND}, \texttt{SHORT\_VCC}), consecutive rate-glitch exceedance ($N_{\text{glitch}} = 3$), or over-temperature event, execution latches immediately into \texttt{FAULT}, forcing $O = 0\%$ and \texttt{SSR\_PIN = LOW} in compliance with IPC-7801A~\cite{ipc7801a}.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+  st/.style={draw, rectangle, rounded corners=3pt, minimum height=8mm, minimum width=22mm, align=center, font=\small},
+  >=Latex
+]
+  \node[st] (idle) {IDLE};
+  \node[st, right=7mm of idle] (pre) {PREHEAT};
+  \node[st, right=7mm of pre] (soak) {SOAK};
+  \node[st, right=7mm of soak] (ref) {REFLOW\\/ DWELL};
+  \node[st, right=7mm of ref] (cool) {COOL-DOWN};
+  \node[st, below=11mm of soak] (flt) {FAULT\\heater off};
+
+  \draw[->] (idle) -- (pre);
+  \draw[->] (pre) -- (soak);
+  \draw[->] (soak) -- (ref);
+  \draw[->] (ref) -- (cool);
+  \draw[->, dashed] (pre) -- (flt);
+  \draw[->, dashed] (soak) -- (flt);
+  \draw[->, dashed] (ref) -- (flt);
+  \draw[->, dashed] (cool) -- (flt) node[pos=0.65,right,font=\tiny,align=left]{Thermocouple open\\or over-temperature};
+\end{tikzpicture}
+\caption{Firmware state machine for the reflow cycle with latched FAULT protection.}
+\label{fig:state_machine}
+\end{figure}
+
+Listing~\ref{lst:antiwindup} presents the conditional-integration anti-windup and bumpless zone-transfer algorithm implemented across the FLUXION control modules (\texttt{ZonePID.cpp}, \texttt{thermal/zone\_pid.py}, and \texttt{Reflow\_Controller.ino}).
+
+\begin{lstlisting}[language=C++,style=fluxioncode,caption={Conditional-integration anti-windup, bumpless transfer, and 50\,Hz TPC update},label={lst:antiwindup}]
+// 1. Measurement derivative (eliminates setpoint kick)
+double e_k = T_sp - T_k;
+double delta_k = -(T_k - lastTempC_) / dt_s;
+
+// 2. Bumpless integral state transfer across active heating zones (Theorem 6)
+if (zoneChanged && nextZone != ZONE_COOLING && nextZone != ZONE_FAULT && Ki_new > 0.0) {
+  eta_ = (Ki_old / Ki_new) * eta_
+       + ((Kp_old - Kp_new) * e_k + (Kd_old - Kd_new) * delta_k) / Ki_new;
+} else if (nextZone == ZONE_COOLING || nextZone == ZONE_FAULT) {
+  eta_ = 0.0; // Heater OFF: reset integral in passive cooling / fault
+}
+
+// 3. Conditional integration anti-windup gating (Eq. 31 & Theorem 4)
+double etaCand = eta_ + (e_k * dt_s);
+double vCand   = u_ff + (Kp * e_k) + (Ki * etaCand) + (Kd * delta_k);
+bool upperSat  = (vCand >= 100.0) && (e_k > 0.0);
+bool lowerSat  = (vCand <= 0.0)   && (e_k < 0.0);
+if (!(upperSat || lowerSat)) {
+  eta_ = etaCand; // Integrate only when output moves out of saturation
+}
+double O_clamped = clampDouble(u_ff + Kp * e_k + Ki * eta_ + Kd * delta_k, 0.0, 100.0);
+unsigned long t_on_ms = computeTpcOnTimeMs(O_clamped, 2000UL, 10UL); // 10ms half-cycle
+\end{lstlisting}
+
+\section{Simulation Verification and Post-Step-Test Commissioning Protocol}
+
+\subsection{Analytical and Closed-Loop Simulation Verification}
+
+Because physical step-test measurements from the modified hardware enclosure were not yet recorded in this phase, all controller claims were validated rigorously against the nominal lumped plant using \texttt{tests/verify\_control.py} and \texttt{compare\_thermal\_models.py}. Table~\ref{tab:sim_results} summarises the verified benchmarks (at $T_s = 1\,\text{s}$ sample frequency, $W = 2000\,\text{ms}$ TPC window).
+
+\begin{table}[htbp]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\caption{Simulation and verification benchmark results (\texttt{verify\_control.py} and \texttt{compare\_models.py})}
+\label{tab:sim_results}
+\begin{tabularx}{\textwidth}{@{}lX@{}}
+\toprule
+\textbf{Verification Check} & \textbf{Observed Result} \\
+\midrule
+Lyapunov \& Overdamped Check & Theorem~1 ($A > 0, C > 0$) and $A^2 \ge 4C$ passed across all modes \& zones \\
+TPC Half-Cycle Alignment      & $t_{\text{on}}$ strictly aligned to $10\,\text{ms}$ mains half-cycles ($0\text{--}2000\,\text{ms}$) \\
+SAC305 Naive vs.\ Anti-Windup & Naive PID peak $257.95\,^\circ\text{C}$ ($\max|\eta| = 4026.1$); FLUXION AW peak $241.00\,^\circ\text{C}$ ($\max|\eta| = 250.5$, $\sim 16\times$ reduction) \\
+Sn63Pb37 Profile Tracking     & Peak $216.02\,^\circ\text{C}$, $\max|\eta| = 196.1$, zero Lyapunov violations \\
+Conditional Saturation Lock   & Under $e_k = 12\,^\circ\text{C}$ saturation, $\eta$ remained locked at $0.0$ \\
+Step-Test Plant Recovery      & Synthetic 50\% step recovered $\alpha = 0.00726\,\text{s}^{-1}$, $\beta = 0.02253\,^\circ\text{C}/(\text{s}\cdot\%)$ ($<2\%$ error vs.\ nominal) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Post-Step-Test Gain Recomputation Protocol}
+
+Upon completing the physical retrofit, the nominal parameters of Table~\ref{tab:assumptions_detail} are replaced using the following five-step hardware commissioning procedure (implemented via the ESP32 \texttt{steptest:50:180} command and \texttt{thermal/calibration.py}):
+\begin{enumerate}
+  \item Apply a constant duty step $\Delta O$ ($40\text{--}50\%$) from ambient and record chamber temperature $T[k]$ every $1\,\text{s}$ until the rate of rise drops below $0.02\,^\circ\text{C/s}$.
+  \item Extract the steady-state rise $\Delta\theta_{\text{ss}}$ along with times $t_{28}$ and $t_{63}$ at $28.3\%$ and $63.2\%$ of $\Delta\theta_{\text{ss}}$, and compute:
+  \begin{equation}
+  K = \frac{\Delta\theta_{\text{ss}}}{\Delta O}, \qquad \tau = 1.5\,(t_{63} - t_{28}), \qquad L = t_{63} - \tau, \qquad C_{\text{th}} = \frac{P_{\max}\Delta O / 100}{\text{initial slope}}.
+  \label{eq:step_recompute}
+  \end{equation}
+  \item Hold steady at $100, 150, 200,$ and $225\,^\circ\text{C}$, average the steady duty $O$, and evaluate $Q(T) = P_{\max}O/100$ to obtain local slope $h(T_0)$ for Zones~1--4.
+  \item Set $\lambda = \max(1.5 L,\, 20\,\text{s})$ and recompute $(K_p, K_i, K_d)$ for each zone directly from~\eqref{eq:imc_gains}.
+  \item Accept the recomputed gains only if~\eqref{eq:margins} confirms $\text{PM} \ge 60^\circ$ and $\Delta L \ge L$ across all zones.
+\end{enumerate}
+
+% >>> END INCLUDED FILE: chapters/ch5_implementation_verification.tex <<<
+
+
+% >>> BEGIN INCLUDED FILE: chapters/ch6_conclusion.tex <<<
+\chapter{Conclusion and Future Work}
+
+\section{Conclusion}
+
+This project designed, analysed, and implemented a complete closed-loop control system (\textbf{FLUXION}) to convert a commercial 20\,L, 1280\,W, 230\,V AC ($R = 41.3\,\Omega$) electric oven into a precision SMT reflow oven using an ESP32 DevKit V1 microcontroller, a Type-K thermocouple with MAX31855 SPI converter, and a zero-cross SSR driven via $2\,\text{s}$ ($50\,\text{Hz}$ half-cycle-aligned) Time-Proportional Control ($\Delta T_{\text{ripple}} \le 0.75\,^\circ\text{C}$).
+
+Starting from first-principles energy balances, the oven was modelled as a passive four-node thermal network (heating element, chamber, PCB load, and thermocouple probe) incorporating convective ($h_c = 2.13\,\text{W/K}$) and $T^4$ radiative ($\varepsilon\sigma A = 5.33\times 10^{-9}\,\text{W/K}^4$) heat losses, and systematically reduced via Skogestad's half-rule to a first-order-plus-dead-time model ($C_{\text{th}} = 850\,\text{J/K}$, $L = 20\,\text{s}$, $L_{\text{tot}} = 21.5\,\text{s}$). Operating-point linearisation proved the invariance of the high-frequency plant gain $\beta = K/\tau = P_{\max}/(100 C_{\text{th}}) = 0.01506\,^\circ\text{C}/(\text{s}\cdot\%)$ across temperature zones.
+
+By applying Internal Model Control (IMC) with closed-loop time constant $\lambda = 30\,\text{s} \approx 1.5 L$ and filtered derivative $T_f = T_d/3$, analytical zone-scheduled PID gains were derived for Preheat ($K_p=1.722, K_i=0.00615, K_d=16.6$), Soak ($K_p=1.736, K_i=0.00754, K_d=16.6$), Reflow Ramp ($K_p=1.746, K_i=0.00857, K_d=16.6$), Peak Dwell ($K_p=1.753, K_i=0.00931, K_d=16.6$), and passive Cooling ($O = 0\%$). These gains guarantee $\text{PM} \ge 72.0^\circ$, $\text{GM} \ge 2.54$, peak sensitivity $M_s \le 1.7$, and a $49.1\,\text{s}$ delay margin, complemented by a Lyapunov global asymptotic stability proof ($V = \frac{1}{2}e^2 + \frac{1}{2}C\tilde{\eta}^2$, $\dot{V} = -A e^2 \le 0$).
+
+To eliminate saturation-induced overshoot and inter-zone temperature sag, gated conditional-integration anti-windup was coupled with dead-time-compensated feedforward $u_{\text{ff}}(t)$ and bumpless zone switching. A formal integrator bound $-(100+D) \le K_i\eta(t) \le 100+D$ ($K_i\eta \le 125\%$ for $D \approx 25\%$) and saturation-independent unwinding time were proved, while bumpless integral transfer preserves up to $15\text{--}56\%$ holding duty across zone transitions. The complete ESP32 firmware, verification scripts, deterministic OpenCV/FastAPI profile backend, and Web Serial dashboard (\texttt{FLUXION.html} / \texttt{dashboard.html}) were successfully integrated and verified in simulation, reducing peak integral accumulation by $\sim 16\times$ relative to a naive fixed PID.
+
+\section{Future Work}
+
+Building on the completed control architecture and software suite, the following hardware commissioning and process-validation tasks are planned for physical deployment:
+\begin{enumerate}
+  \item \textbf{Physical Step-Test Calibration:} Execute the $40\text{--}50\%$ open-loop step test (\texttt{steptest:50:180}) on the retrofitted oven chamber, extract $(K, \tau, L, C_{\text{th}})$ and steady-state holding losses $Q(T)$ via~\eqref{eq:step_recompute}, and recompute/verify gains against $\text{PM} \ge 60^\circ$ and $\Delta L \ge L$.
+  \item \textbf{Multi-Point IPC-7801A PCB Profiling:} Instrument a verification test board with an auxiliary PCB-mounted Type-K thermocouple to measure board-to-air thermal lag ($\tau_{\text{pcb}}$) directly and validate spatial temperature uniformity across multiple runs.
+  \item \textbf{Controlled Active Cooling:} Integrate an SSR/PWM-driven exhaust damper or blower fan on GPIO~25 to track prescribed cool-down slopes ($\le 6\,^\circ\text{C/s}$) automatically without manual door opening.
+  \item \textbf{Solder-Joint Quality Verification:} Reflow test coupons using Sn63Pb37 and SAC305 pastes and inspect solder wetting, voiding, tombstoning, and post-reflow electrical functionality against IPC acceptance criteria.
+  \item \textbf{Non-Volatile Parameter Persistence:} Store step-test-identified $(K, \tau, L, C_{\text{th}})$ and user-calibrated solder profiles in ESP32 NVS (\texttt{Preferences}) across power cycles.
+\end{enumerate}
+
+% >>> END INCLUDED FILE: chapters/ch6_conclusion.tex <<<
+
+
+% ─── References & Appendices ──────────────────────────────────────────────────
+
+% >>> BEGIN INCLUDED FILE: chapters/references.tex <<<
+\clearpage
+\phantomsection
+\addcontentsline{toc}{chapter}{References}
+\begin{thebibliography}{9}
+
+\bibitem{pambudi2017}
+A.~J.~K. Pambudi, F.~I. Hariadi, and M.~I. Arsyad, ``Development of low-cost reflow oven for SMT assembly,'' in \emph{Proc.\ 2017 Int.\ Symp.\ Electronics and Smart Devices (ISESD)}, Bandung, Indonesia, 2017, pp.~51--56.
+
+\bibitem{yu2023}
+B.~Yu, J.~Gong, and H.~Shi, ``PID-based multi-mode oven heating control system design,'' in \emph{Proc.\ 2023 35th Chinese Control and Decision Conf.\ (CCDC)}, Shenyang, China, 2023, pp.~1068--1072, doi: 10.1109/CCDC58219.2023.10326505.
+
+\bibitem{kamarudin2025}
+M.~N. Kamarudin, S.~Md.\ Rozali, S.~N. Mohd Azam, M.~H. Hairi, and M.~I. Zakaria, ``Formulation of a Lyapunov-based PID controller for level control of a coupled-tank system,'' \emph{Int.\ J.\ Robotics and Control Systems}, vol.~5, no.~3, pp.~1758--1769, 2025, doi: 10.31763/ijrcs.v5i3.1947.
+
+\bibitem{ipc7801a}
+IPC, \emph{IPC-7801A: Reflow Oven Process Control Standard}, Association Connecting Electronics Industries, Bannockburn, IL, USA, Aug.\ 2022.
+
+\bibitem{khalil2002}
+H.~K. Khalil, \emph{Nonlinear Systems}, 3rd~ed.\ Upper Saddle River, NJ, USA: Prentice Hall, 2002.
+
+\bibitem{ziegler1942}
+J.~G. Ziegler and N.~B. Nichols, ``Optimum settings for automatic controllers,'' \emph{Trans.\ ASME}, vol.~64, pp.~759--768, 1942.
+
+\bibitem{skogestad2003}
+S.~Skogestad, ``Simple analytic rules for model reduction and PID controller tuning,'' \emph{J.\ Process Control}, vol.~13, no.~4, pp.~291--309, Jun.\ 2003.
+
+\bibitem{rivera1986}
+D.~E. Rivera, M.~Morari, and S.~Skogestad, ``Internal model control.\ 4.\ PID controller design,'' \emph{Ind.\ Eng.\ Chem.\ Process Des.\ Dev.}, vol.~25, no.~1, pp.~252--265, Jan.\ 1986.
+
+\bibitem{astrom2006}
+K.~J. {\AA}str\"om and T.~H\"agglund, \emph{Advanced PID Control}. Research Triangle Park, NC, USA: ISA -- The Instrumentation, Systems, and Automation Society, 2006.
+
+\end{thebibliography}
+
+% >>> END INCLUDED FILE: chapters/references.tex <<<
+
+
+% >>> BEGIN INCLUDED FILE: chapters/appendices.tex <<<
+\appendix
+
+\chapter{Mathematical Derivations}
+
+\section{Derivation of the Closed-Loop Error Equation}
+
+Starting from the linearised error dynamics $\dot{e} = -\alpha e - \beta O + d_0$ ($d_0 = \alpha(T_{\text{sp}} - T_{\text{amb}})$) and the continuous-time controller $O = K_p e + K_i\eta + K_d\dot{e}$:
+\begin{align*}
+\dot{e} &= -\alpha e - \beta\left(K_p e + K_i\eta + K_d\dot{e}\right) + d_0 \\
+\implies (1 + \beta K_d)\dot{e} &= -(\alpha + \beta K_p)e - \beta K_i\eta + d_0 \\
+\implies \dot{e} &= -\underbrace{\frac{\alpha + \beta K_p}{1 + \beta K_d}}_{A}e - \underbrace{\frac{\beta K_i}{1 + \beta K_d}}_{C}\eta + \frac{d_0}{1 + \beta K_d}.
+\end{align*}
+At equilibrium $\dot{e} = 0$ and $e = 0$, so $-C\eta^* + d_0/(1 + \beta K_d) = 0$, which yields
+\begin{equation*}
+\eta^* = \frac{d_0}{(1 + \beta K_d)C} = \frac{d_0}{\beta K_i}.
+\end{equation*}
+Introducing the shifted integral state $\tilde{\eta} = \eta - \eta^*$:
+\begin{equation*}
+-C\eta + \frac{d_0}{1 + \beta K_d} = -C\tilde{\eta} - C\eta^* + \frac{d_0}{1 + \beta K_d} = -C\tilde{\eta},
+\end{equation*}
+leaving $\dot{e} = -A e - C\tilde{\eta}$ and $\dot{\tilde{\eta}} = \dot{\eta} = e$, as used in Theorem~\ref{thm:lyapunov}.
+
+\section{Proof of Integrator Bound under Conditional Integration (Theorem~\ref{thm:int_bound})}
+
+Let $D = K_d\sup_t |\dot{T}(t)|$, $u_{\text{ff}} \in [0,100]$, $K_i > 0$, $\eta(0) = 0$, and $v = u_{\text{ff}} + K_p e + K_i\eta + K_d\delta$ with $\dot{\eta} = \sigma(e,v)e$ defined in~\eqref{eq:cond_int}.
+
+\paragraph{Upper bound ($K_i\eta(t) \le 100 + D$).}
+The integral state $\eta$ can strictly increase only when $\sigma(e,v) = 1$ and $e > 0$, which requires $v < 100$. Expanding $v < 100$ gives
+\begin{equation*}
+K_i\eta < 100 - u_{\text{ff}} - K_p e - K_d\delta < 100 + D,
+\end{equation*}
+because $u_{\text{ff}} \ge 0$, $K_p e > 0$, and $-K_d\delta = K_d\dot{T} \le D$. Suppose for contradiction that $K_i\eta(t_1) > M := 100 + D$ at some $t_1 > 0$. By continuity of $\eta$ and $K_i\eta(0) = 0 < M$, let $t_0 < t_1$ be the last instant at which $K_i\eta(t_0) = M$. On the entire interval $(t_0, t_1]$, $K_i\eta > M$ holds, forcing either $e \le 0$ or $v \ge 100$ (so $\sigma = 0$ whenever $e > 0$). Thus $\dot{\eta} \le 0$ throughout $(t_0, t_1]$, implying $K_i\eta(t_1) \le K_i\eta(t_0) = M$, a contradiction.
+
+\paragraph{Lower bound ($K_i\eta(t) \ge -(100 + D)$).}
+Symmetrically, $\eta$ can decrease only when $\sigma(e,v) = 1$ and $e < 0$, which requires $v > 0$, i.e.\
+\begin{equation*}
+K_i\eta > -u_{\text{ff}} - K_p e - K_d\delta \ge -100 - D,
+\end{equation*}
+since $u_{\text{ff}} \le 100$, $K_p e < 0$, and $-K_d\delta \ge -D$. Repeating the last-exit continuity argument rules out $K_i\eta < -(100+D)$, and when $u_{\text{ff}} = 0$ the lower bound tightens immediately to $-D$.
+
+\chapter{Summary of Final Project Deliverables and Status}
+
+Table~\ref{tab:final_status} summarises the final deliverables across thermal modelling, analytical controller synthesis, embedded firmware, browser/backend software, and verification.
+
+\begin{table}[htbp]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\caption{Summary of final project deliverables and verification status}
+\label{tab:final_status}
+\begin{tabularx}{\textwidth}{@{}Xll@{}}
+\toprule
+\textbf{Work Item / Deliverable} & \textbf{Implementation / Artefact} & \textbf{Status} \\
+\midrule
+Literature survey (IPC-7801A, IMC, Skogestad, Lyapunov) & Chapter~2 & Completed \\
+Four-node thermal energy-balance network & Eqs.~\eqref{eq:node_elem}--\eqref{eq:heat_loss}, Table~\ref{tab:four_node_params} & Completed \\
+FOPDT reduction \& operating-point $\beta$-invariance & Skogestad half-rule, Table~\ref{tab:fopdt_fit} & Completed \\
+Analytical IMC zone-wise PID gains ($\lambda = 30\,\text{s}$) & Zones 1--5, Table~\ref{tab:zone_gains} & Completed \\
+Nyquist delay-margin \& Lyapunov stability proofs & Theorems~\ref{thm:nyquist} \& \ref{thm:lyapunov} & Completed \\
+Conditional-integration anti-windup \& bounds & Theorem~\ref{thm:int_bound}, $K_i\eta \le 125\%$ & Completed \\
+Feedforward \& bumpless zone switching & Theorems~\ref{thm:ff_track} \& \ref{thm:bumpless} & Completed \\
+ESP32 firmware (Zone-PID, 50\,Hz TPC, safety FAULT) & \texttt{Reflow\_Controller.ino}, \texttt{reflow\_oven/} & Completed \\
+Web Serial dashboard \& FastAPI deterministic backend & \texttt{FLUXION.html}, \texttt{backend/main.py} & Completed \\
+Closed-loop simulation \& anti-windup verification & \texttt{verify\_control.py}, Table~\ref{tab:sim_results} & Completed \\
+Physical oven step-test calibration \& coupon reflow & Eq.~\eqref{eq:step_recompute} protocol ready & Commissioning \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% >>> END INCLUDED FILE: chapters/appendices.tex <<<
+
+
+\end{document}
